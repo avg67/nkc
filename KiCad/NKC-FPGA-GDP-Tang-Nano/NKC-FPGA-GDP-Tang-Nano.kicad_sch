@@ -8045,6 +8045,12 @@
 		(uuid "bbf00bba-7c55-44b9-aa3d-dc3e3add2eb5")
 	)
 	(junction
+		(at 120.65 212.09)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "c8ed1056-d81c-4d2f-81f5-80a148f92f61")
+	)
+	(junction
 		(at 90.17 212.09)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -8093,6 +8099,12 @@
 		(uuid "ebd37cd0-b481-4e27-85f9-3b988d0bb604")
 	)
 	(junction
+		(at 172.72 201.93)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "ec8882a1-f43c-4c56-ae7d-a7cba5eeb3ba")
+	)
+	(junction
 		(at 105.41 212.09)
 		(diameter 0)
 		(color 0 0 0 0)
@@ -8105,10 +8117,22 @@
 		(uuid "f21ce27f-df38-441b-a55e-fd50538a5878")
 	)
 	(junction
+		(at 128.27 201.93)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "f242381a-3a77-44a6-9712-1a219a87eabe")
+	)
+	(junction
 		(at 372.11 58.42)
 		(diameter 0)
 		(color 0 0 0 0)
 		(uuid "f56d1db8-08df-4618-b648-f83798a1c609")
+	)
+	(junction
+		(at 172.72 212.09)
+		(diameter 0)
+		(color 0 0 0 0)
+		(uuid "fc5d71ca-4a82-44f0-8eeb-80f571953f49")
 	)
 	(no_connect
 		(at 71.12 185.42)
@@ -9430,6 +9454,16 @@
 	)
 	(wire
 		(pts
+			(xy 120.65 212.09) (xy 128.27 212.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "0bf653db-6a91-4ddf-a808-523d46e82b24")
+	)
+	(wire
+		(pts
 			(xy 74.93 116.84) (xy 68.58 116.84)
 		)
 		(stroke
@@ -9887,6 +9921,16 @@
 			(type default)
 		)
 		(uuid "2c49789d-e183-42e4-b9d2-7cf362076603")
+	)
+	(wire
+		(pts
+			(xy 179.07 209.55) (xy 179.07 212.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "2e311b62-43ee-4a26-abcd-aa79e945f653")
 	)
 	(wire
 		(pts
@@ -11220,6 +11264,16 @@
 	)
 	(wire
 		(pts
+			(xy 172.72 201.93) (xy 179.07 201.93)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "7c62018a-db16-4d9e-8318-01da3560a962")
+	)
+	(wire
+		(pts
 			(xy 309.88 127) (xy 287.02 127)
 		)
 		(stroke
@@ -11860,6 +11914,16 @@
 	)
 	(wire
 		(pts
+			(xy 120.65 201.93) (xy 128.27 201.93)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "aa5b46a1-b0b4-4a20-aad9-2e461df971d9")
+	)
+	(wire
+		(pts
 			(xy 187.96 78.74) (xy 193.04 78.74)
 		)
 		(stroke
@@ -11887,6 +11951,16 @@
 			(type default)
 		)
 		(uuid "ac4778c4-8f0a-4044-b049-fa08742c0979")
+	)
+	(wire
+		(pts
+			(xy 179.07 212.09) (xy 172.72 212.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "ad394d61-159c-4402-909c-91fb2d9d8de7")
 	)
 	(wire
 		(pts
@@ -12670,7 +12744,7 @@
 	)
 	(wire
 		(pts
-			(xy 105.41 212.09) (xy 128.27 212.09)
+			(xy 105.41 212.09) (xy 120.65 212.09)
 		)
 		(stroke
 			(width 0)
@@ -13247,6 +13321,16 @@
 			(type default)
 		)
 		(uuid "fe4575f0-1346-4129-ae13-aeff4729714d")
+	)
+	(wire
+		(pts
+			(xy 120.65 209.55) (xy 120.65 212.09)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "fede93cf-8115-4199-9bad-6aa9f42d6521")
 	)
 	(bus
 		(pts
@@ -15140,6 +15224,74 @@
 		)
 	)
 	(symbol
+		(lib_id "ioe_enh-rescue:CP")
+		(at 120.65 205.74 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "0ef0c6af-ff6a-4f20-aecb-cfdb9185e3ee")
+		(property "Reference" "C14"
+			(at 121.285 203.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "10µF"
+			(at 121.285 208.28 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_Tantalum_SMD:CP_EIA-3528-21_Kemet-B"
+			(at 121.6152 209.55 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 120.65 205.74 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 120.65 205.74 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "94827c65-7a6e-49a9-b867-025c1563e8a1")
+		)
+		(pin "2"
+			(uuid "0cf2ff16-186c-4f41-bba3-5fb4145e2cfd")
+		)
+		(instances
+			(project "NKC-FPGA-GDP-Tang-Nano"
+				(path "/7836164f-f628-443b-9592-71227b3bf791"
+					(reference "C14")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
 		(lib_id "power:+3V3")
 		(at 234.95 227.33 270)
 		(mirror x)
@@ -16069,6 +16221,74 @@
 			(project "gdp"
 				(path "/7836164f-f628-443b-9592-71227b3bf791"
 					(reference "J4")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(symbol
+		(lib_id "ioe_enh-rescue:C")
+		(at 179.07 205.74 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "4958d666-d5b8-498c-a02f-b93d0117911c")
+		(property "Reference" "C13"
+			(at 179.705 203.2 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100nF"
+			(at 179.07 208.28 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_1206_3216Metric"
+			(at 180.0352 209.55 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 179.07 205.74 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+			)
+		)
+		(property "Description" ""
+			(at 179.07 205.74 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "2"
+			(uuid "ec6d8cae-6c99-41bb-8a1a-ad194cc92b7b")
+		)
+		(pin "1"
+			(uuid "a077eebf-239b-4c28-b833-f8d42d124d2e")
+		)
+		(instances
+			(project "NKC-FPGA-GDP-Tang-Nano"
+				(path "/7836164f-f628-443b-9592-71227b3bf791"
+					(reference "C13")
 					(unit 1)
 				)
 			)
