@@ -129,3 +129,8 @@ Im RAW-Modus:
 - Nach CPU-Reset ist immer der ASCII-Modus aktiv; alte Software merkt also nichts.
 - Ohne Tastatur bricht ein Sendevorgang nach etwa 26 ms ab (Status b2).
 - Beispielprogramm: C:RAWTEST.ASM (auf SD-Card image)
+
+## GDP Zeichengenerator Kantenglättung, 256 Farben Mode
+- GDP Register $FFFFFEFE (Port $7F) 
+   - b0 (0=256x512 mit 16 Farben, 1=512x512 mit 256 Farben)
+   - b1 (0=Zeichen-Kantenglättung aus, 1= Kanetenglättung ein nur für CSIZE>1)
