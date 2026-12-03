@@ -44,6 +44,7 @@
      Dadurch signifikant höhere Geschwindigkeit der CPU (>90%)
 -  NKC_68k_CACHE_FAST_PS2_KEYB_PCB.fs
    - Wie NKC_68020_PS2_KEYB_PCB jedoch mit einem 2 kByte 2-fach assoziativen unified cache
+     Sowie RAW-Mode für PS/2 Keyboard
      Dadurch signifikant höhere Geschwindigkeit der CPU (>90%)
    
 *****************************
@@ -61,3 +62,68 @@ Beim NKC-SOC (mit integrierter CPU) ist der volle GDP-Videoram in den CPU-Adress
 - PAGE4: 0x8C0000 -  0x8FFFFF
 
 Jede Page 512x512 - 8bit/Pixel
+
+## PS/2 RAW-Modus: Kurzbeschreibung
+
+Register (68000-Adressen)
+
+$FFFFFED4 (Port 0x6A), lesen = Status:
+- b7 Byte empfangen
+- b6 Senden läuft
+- b5 Sendefehler
+- b4 Paritätsfehler
+- b3 FIFO-Überlauf
+- b2 Timeout
+- b1 Umschalten läuft
+- b0 Modus (1 = RAW)
+- b5..b2 werden durch Lesen gelöscht.
+
+$FFFFFED4, schreiben = Steuerung:
+- b0 Modus (0 = ASCII, 1 = RAW)
+- b2 Interrupt bei Empfang ein
+- b7 FIFO löschen
+
+$FFFFFED6 (Port 0x6B):
+- lesen = nächstes Byte von der Tastatur
+- schreiben = Byte an die Tastatur
+
+Einschalten
+
+- $01 ? $FFFFFED4 schreiben.
+- Warten, bis Status b1 = 0 und b0 = 1 ist.
+
+Empfangen
+
+- Status b7 abfragen, dann $FFFFFED6 lesen. Das Lesen entfernt das Byte aus dem FIFO.
+Codes nach Scancode-Set 2:
+- Make: z. B. 1C für A
+- Break: F0 1C
+- erweiterte Tasten: E0 xx bzw. E0 F0 xx
+- Das FIFO fasst 16 Bytes. Ist es voll, hält die Tastatur ihre Bytes zurück, es geht nichts verloren.
+- Optional Interrupt: Steuerung $05, Level-5-Autovektor gemeinsam mit Timer und serieller Schnittstelle. Bit 7 des Status zeigt, ob die Tastatur der Auslöser war.
+
+Senden (Kommandos an die Tastatur)
+
+1. Warten, bis Status b6 = 0 ist.
+2. Byte auf $FFFFFED6 schreiben.
+3. Antwort aus dem FIFO lesen:
+- FA = OK
+- FE = dasselbe Byte erneut senden
+4. Bei Kommandos mit Parameter (ED xx LEDs, F3 xx Wiederholrate, F0 xx Scancode-Set) den Parameter erst nach dem FA senden.
+5. Weitere Kommandos: EE Echo, F2 Kennung lesen, F4/F5 Tastatur ein/aus, FF Reset (Antwort FA AA).
+
+Ausschalten
+
+- $00 ? $FFFFFED4 schreiben.
+- Warten, bis Status b1 = 0 und b0 = 0 ist.
+- Der FPGA initialisiert die Tastatur neu (Wiederholrate, Freigabe, LEDs). Caps- und NumLock sind danach aus.
+- Hat die Firmware vorher ein anderes Scancode-Set gewählt, muss sie zuerst wieder Set 2 einstellen.
+
+Hinweise
+
+Im RAW-Modus:
+- kein NKC-Code auf 0x68 (meldet immer "keine Taste"). Also nicht vergessen beim beenden eines Programms das den RAW-Mode benutzt zurück zu schalten auf den ASCII-Mode. Ansonsten geht nichts mehr!
+- kein Reset über Ctrl+Alt+Del oder Ctrl+ESC
+- Nach CPU-Reset ist immer der ASCII-Modus aktiv; alte Software merkt also nichts.
+- Ohne Tastatur bricht ein Sendevorgang nach etwa 26 ms ab (Status b2).
+- Beispielprogramm: C:RAWTEST.ASM (auf SD-Card image)
