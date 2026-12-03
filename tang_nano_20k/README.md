@@ -42,10 +42,12 @@
 - NKC_68020_CACHE_I2C_EDID_PS2_KEYB_PCB.fs
    - Wie NKC_68020_I2C_EDID_PS2_KEYB_PCB jedoch mit einem 2 kByte 2-fach assoziativen unified cache
      Dadurch signifikant höhere Geschwindigkeit der CPU (>90%)
+     Sowie RAW-Mode für PS/2 Keyboard
 -  NKC_68k_CACHE_FAST_PS2_KEYB_PCB.fs
    - Wie NKC_68020_PS2_KEYB_PCB jedoch mit einem 2 kByte 2-fach assoziativen unified cache
-     Sowie RAW-Mode für PS/2 Keyboard
      Dadurch signifikant höhere Geschwindigkeit der CPU (>90%)
+     Sowie RAW-Mode für PS/2 Keyboard
+
    
 *****************************
 ## CPU-Zugriff auf GDP-Video-RAM:
