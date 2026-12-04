@@ -118,6 +118,7 @@ architecture rtl of gdp_kernel is
        scaleX_i        : in  scale_t;
        scaleY_i        : in  scale_t;
        raster_bg_i     : in  std_ulogic;
+       smooth_i        : in  std_ulogic := '0';
        busy_o          : out std_ulogic;
        posx_o          : out coord_t;
        posy_o          : out coord_t;
@@ -153,6 +154,7 @@ architecture rtl of gdp_kernel is
       scaleY_o        : out scale_t;
       raster_bg_o     : out std_ulogic;
       color_mode_o    : out std_ulogic;
+      smooth_o        : out std_ulogic;
       drawCmd_o       : out drawCmd_t;
       drawCmd_stb_o   : out std_ulogic;
       drawBusy_i      : in  std_ulogic;
@@ -194,6 +196,7 @@ architecture rtl of gdp_kernel is
   signal scaleY                : scale_t;
   signal raster_bg             : std_ulogic;
   signal color_mode            : std_ulogic;
+  signal smooth                : std_ulogic;
   signal drawCmd               : drawCmd_t;
   signal drawCmd_stb           : std_ulogic;
   signal drawBusy              : std_ulogic;
@@ -257,6 +260,7 @@ begin
       scaleY_o        => scaleY,
       raster_bg_o     => raster_bg,
       color_mode_o    => color_mode,
+      smooth_o        => smooth,
       drawCmd_o       => drawCmd,
       drawCmd_stb_o   => drawCmd_stb,
       drawBusy_i      => drawBusy,
@@ -319,6 +323,7 @@ begin
       scaleX_i        => scaleX,
       scaleY_i        => scaleY,
       raster_bg_i     => raster_bg,
+      smooth_i        => smooth,
       busy_o          => char_busy,
       posx_o          => char_posx,
       posy_o          => char_posy,

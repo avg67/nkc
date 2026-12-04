@@ -41,6 +41,8 @@ entity gdp_character is
        scaleX_i      : in  scale_t;
        scaleY_i      : in  scale_t;
        raster_bg_i   : in  std_ulogic;
+       -- 1: round the corners of scaled symbols (diagonal neighbours, like SAA5050)
+       smooth_i      : in  std_ulogic := '0';
        
        -- busy strobe for decoder, indicates that module is working
        busy_o        : out std_ulogic;
@@ -146,6 +148,22 @@ architecture RTL of gdp_character is
   signal next_rom_ena : std_ulogic;
   signal wr_pixel     : std_ulogic;
   signal next_wr_pixel: std_ulogic;
+  -- smoothing: neighbour columns of the current column and their read phase
+  signal col_prev     : std_ulogic_vector(7 downto 0);
+  signal col_next     : std_ulogic_vector(7 downto 0);
+  signal rd_phase, next_rd_phase : unsigned(1 downto 0);
+  signal rd_neighbours: std_ulogic;  -- read the neighbour columns (first sub-column)
+  signal col_ofs      : unsigned(8 downto 0);
+  signal char_pixel   : std_ulogic;  -- pixel of the (smoothed) scaled symbol
+  signal smooth_en    : std_ulogic;  -- smoothing for this symbol (not for 0x7F, both scales >= 2)
+  -- background mode: the whole advance width is written (gap column 5 / 4x4 block: 4 columns)
+  signal last_col     : unsigned(2 downto 0);
+  signal col_cur      : std_ulogic_vector(7 downto 0);  -- current column, empty behind the glyph
+  -- smoothing: scale values (1..16), acc_a = (2*xscnt+1)*scaleY, acc_b = (2*yscnt+1)*scaleX,
+  -- n_reg = 2*scaleX*scaleY (constant during a symbol)
+  signal scale_x, scale_y : unsigned(4 downto 0);
+  signal acc_a, acc_b     : unsigned(9 downto 0);
+  signal n_reg            : unsigned(9 downto 0);
  
 begin
 
@@ -180,12 +198,24 @@ begin
     end generate;
 
     -- latch rom_page_i to allow change during running char drawing
-    process(symbol_i,xpcnt,rom_page_i,char_rom_addr_i,char_rom_we_i)
+    -- smoothing: in wait_rom_e the columns x-1 (phase 0), x+1 (phase 1) and x (phase 2) are read
+    -- Smoothing only if both scales are >= 2: at 1x1 nothing changes, and with one
+    -- scale 1 (e.g. 2x1) the two half corners of a junction pixel (centre of M, W, X)
+    -- would fill it completely. The raster symbol 0x7F is never smoothed.
+    -- Without smoothing there are no extra read cycles.
+    smooth_en     <= smooth_i when symbol_i /= X"7F" and scaleX_i /= "0001" and scaleY_i /= "0001" else
+                     '0';
+    rd_neighbours <= smooth_en when xscnt = 0 else '0';
+    col_ofs <= (others => '1')                when state = wait_rom_e and rd_neighbours = '1' and rd_phase = 0 else
+               to_unsigned(1, col_ofs'length) when state = wait_rom_e and rd_neighbours = '1' and rd_phase = 1 else
+               (others => '0');
+
+    process(symbol_i,xpcnt,rom_page_i,char_rom_addr_i,char_rom_we_i,col_ofs)
       variable tmp_v : unsigned(rom_addr'high-1 downto 0);
     begin
       tmp_v    := resize(unsigned(symbol_i)-32,tmp_v'length);
       tmp_v    := shift_left(tmp_v,2) + tmp_v; -- *5
-      rom_addr <= rom_page_i & std_ulogic_vector(tmp_v+unsigned(xpcnt));
+      rom_addr <= rom_page_i & std_ulogic_vector(tmp_v+unsigned(xpcnt)+col_ofs);
       if char_rom_we_i='1' then
         rom_addr <= '1' & char_rom_addr_i;
       end if;
@@ -211,11 +241,50 @@ begin
         xscnt            <= (others => '0');
         yscnt            <= (others => '0');
         wr_busy          <= inactivated_c;
+if not INT_CHR_ROM_g then
         rom_ena          <= inactivated_c;
+end if;
         wr_pixel         <= '0';
+        col_prev         <= (others => '0');
+        col_next         <= (others => '0');
+        rd_phase         <= (others => '0');
+        acc_a            <= (others => '0');
+        acc_b            <= (others => '0');
+        n_reg            <= (others => '0');
       elsif rising_edge(clk_i) then
         if clk_en_i = '1' then
           state            <= next_state;
+          rd_phase         <= next_rd_phase;
+          -- smoothing: no multiplier in the pixel path, the counters only restart or count up
+          n_reg            <= resize(scale_x * scale_y, n_reg'length-1) & '0';
+          if set_xscnt = activated_c then
+            if next_xscnt = 0 then
+              acc_a <= resize(scale_y, acc_a'length);
+            else
+              acc_a <= acc_a + resize(scale_y & '0', acc_a'length);
+            end if;
+          end if;
+          if set_yscnt = activated_c then
+            if next_yscnt = 0 then
+              acc_b <= resize(scale_x, acc_b'length);
+            else
+              acc_b <= acc_b + resize(scale_x & '0', acc_b'length);
+            end if;
+          end if;
+          -- neighbour columns, outside of the 5 columns empty
+          if state = wait_rom_e and rd_neighbours = '1' then
+            if rd_phase = 1 then
+              col_prev <= rom_data;
+              if xpcnt = 0 then
+                col_prev <= (others => '0');
+              end if;
+            elsif rd_phase = 2 then
+              col_next <= rom_data;
+              if xpcnt >= 4 then
+                col_next <= (others => '0');
+              end if;
+            end if;
+          end if;
   --        dx               <= next_dx;
   --        dy               <= next_dy;
           wr_pixel   <= next_wr_pixel;
@@ -259,6 +328,72 @@ begin
     
 --    color_wr_req_o   <= wr_req;
     wr_req_o   <= wr_req;
+
+    -----------------------------------------------------------------------------
+    -- Pixel of the scaled symbol. With smooth_i an empty glyph pixel gets a
+    -- rounded corner if the two neighbours at this corner are set and the
+    -- diagonal neighbour is empty. Filled are the sub-pixels (xscnt,yscnt) with
+    -- the centre in the triangle u + v < 1 (u,v: distance to the corner in pixels):
+    --   A = (2*xscnt+1)*scaleY, B = (2*yscnt+1)*scaleX, N = 2*scaleX*scaleY
+    --   (A, B: accumulators acc_a / acc_b, N: register n_reg)
+    --   left/bottom: A+B<N, right/bottom: B<A, left/top: A<B, right/top: A+B>N
+    -- Rows: ypcnt 0 = bit 7 (bottom), columns: xpcnt 0 = left.
+    -----------------------------------------------------------------------------
+    -- scale 0 = 16
+    scale_x <= to_unsigned(16, scale_x'length) when scaleX_i = "0000" else
+               resize(unsigned(scaleX_i), scale_x'length);
+    scale_y <= to_unsigned(16, scale_y'length) when scaleY_i = "0000" else
+               resize(unsigned(scaleY_i), scale_y'length);
+
+    -- last column: with background (CTRL2 bit 5 and write pen) the advance width of the
+    -- decoder (6 * scaleX, 4x4 block: 4 * scaleX), otherwise the 5 glyph columns
+    last_col <= to_unsigned(5, last_col'length) when (raster_bg_i and color_i) = '1' and symbol_i /= X"81" else
+                to_unsigned(3, last_col'length) when (raster_bg_i and color_i) = '1' else
+                to_unsigned(4, last_col'length);
+    col_cur  <= rom_data when xpcnt <= 4 else (others => '0');
+
+    pixel_p: process (col_cur, col_prev, col_next, ypcnt, acc_a, acc_b, n_reg, smooth_en)
+      variable r_v                            : integer range 0 to 7;
+      variable p_v, l_v, rr_v, u_v, d_v       : std_ulogic;
+      variable lu_v, ld_v, ru_v, rd_v         : std_ulogic;
+      variable a_v, b_v, n_v, ab_v            : unsigned(10 downto 0);
+      variable corner_v                       : std_ulogic;
+    begin
+      r_v  := to_integer(ypcnt(2 downto 0));
+      p_v  := col_cur(7-r_v);
+      l_v  := col_prev(7-r_v);
+      rr_v := col_next(7-r_v);
+      u_v  := '0'; lu_v := '0'; ru_v := '0';
+      d_v  := '0'; ld_v := '0'; rd_v := '0';
+      if r_v < 7 then
+        u_v  := col_cur(6-r_v);
+        lu_v := col_prev(6-r_v);
+        ru_v := col_next(6-r_v);
+      end if;
+      if r_v > 0 then
+        d_v  := col_cur(8-r_v);
+        ld_v := col_prev(8-r_v);
+        rd_v := col_next(8-r_v);
+      end if;
+      a_v  := resize(acc_a, a_v'length);
+      b_v  := resize(acc_b, b_v'length);
+      n_v  := resize(n_reg, n_v'length);
+      ab_v := a_v + b_v;
+      corner_v := '0';
+      if (l_v and d_v and not ld_v) = '1' and ab_v < n_v then
+        corner_v := '1';
+      end if;
+      if (rr_v and d_v and not rd_v) = '1' and b_v < a_v then
+        corner_v := '1';
+      end if;
+      if (l_v and u_v and not lu_v) = '1' and a_v < b_v then
+        corner_v := '1';
+      end if;
+      if (rr_v and u_v and not ru_v) = '1' and ab_v > n_v then
+        corner_v := '1';
+      end if;
+      char_pixel <= p_v or (smooth_en and corner_v);
+    end process pixel_p;
     
     
     -----------------------------------------------------------------------------
@@ -267,9 +402,10 @@ begin
     fsm_comb: process (wr_busy, first, SymbolStyle_i, raster_bg_i, color_i,
                        posx, posy, state, cmd_stb_i, scaleX_i, scaleY_i,
                        xpcnt, next_xpcnt, ypcnt, next_ypcnt,
-                       xscnt, next_xscnt, yscnt, next_yscnt, rom_data,
+                       xscnt, next_xscnt, yscnt, next_yscnt,
                        wr_ack_i, x1_i,y1_i, finished, wr_pixel,
-                       enable_i,wr_req, rom_busy_i, rom_ena)
+                       enable_i,wr_req, rom_busy_i, rom_ena,
+                       char_pixel, rd_phase, rd_neighbours, last_col)
 
       function calc_delta_f(size : in scale_t) return natural is
         variable size_v  : natural range 1 to 16;
@@ -308,6 +444,7 @@ begin
       set_yscnt            <= inactivated_c;
       next_rom_ena         <= inactivated_c;
       next_wr_pixel        <= wr_pixel;
+      next_rd_phase        <= (others => '0');
       
       case state is
         when idle_e =>
@@ -341,8 +478,13 @@ begin
 --          if INT_CHR_ROM_g or 
 --             (rom_ena or rom_busy_i)='0' then
             -- one idle cycle for Char-ROM
-            next_state <= draw_char_e;
-            next_first <= activated_c;
+            -- (smoothing: 3 cycles to read the neighbour columns first)
+            if rd_neighbours = '1' and rd_phase /= 2 then
+              next_rd_phase <= rd_phase + 1;
+            else
+              next_state <= draw_char_e;
+              next_first <= activated_c;
+            end if;
 --          end if;
         -----------------------------------------------------------------------
         -- draw symbols
@@ -351,13 +493,13 @@ begin
           next_first <= inactivated_c;
           -- wait until acknowledge of last request occurs
           if wr_busy = inactivated_c or wr_ack_i = activated_c then
-            if ((raster_bg_i and color_i) or rom_data(to_integer(not ypcnt(2 downto 0))))='1' then
+            if ((raster_bg_i and color_i) or char_pixel)='1' then
               next_wr_req   <= activated_c;
               next_wr_pixel <= color_i;
             end if;
             if (raster_bg_i and color_i)='1' then
               -- only activate bg-raster mode when active color is fg (Wr-Pen)
-              next_wr_pixel <= rom_data(to_integer(not ypcnt(2 downto 0)));
+              next_wr_pixel <= char_pixel;
             end if;
             if first = inactivated_c then
               if SymbolStyle_i(1)='0' then
@@ -429,7 +571,7 @@ begin
                   next_xscnt <= (others => '0');
                   set_xpcnt  <= activated_c;
                   next_xpcnt <= xpcnt + 1;
-                  if xpcnt = 4 then
+                  if xpcnt = last_col then
                     next_state   <= finish_e;
                   end if;
                 end if;

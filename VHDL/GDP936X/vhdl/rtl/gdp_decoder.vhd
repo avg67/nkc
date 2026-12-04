@@ -37,6 +37,7 @@ entity gdp_decoder is
        scaleY_o      : out scale_t;
        raster_bg_o   : out std_ulogic;
        color_mode_o  : out std_ulogic;
+       smooth_o      : out std_ulogic;  -- 1: rounded corners of scaled symbols (reg 15 bit 1)
        drawCmd_o     : out drawCmd_t;
        drawCmd_stb_o : out std_ulogic;
        drawBusy_i    : in  std_ulogic;
@@ -78,6 +79,7 @@ architecture rtl of gdp_decoder is
   signal XPos_Reg     : std_ulogic_vector(11 downto 0);
   signal YPos_Reg     : std_ulogic_vector(11 downto 0);
   signal ColorMode_Reg: std_ulogic;
+  signal Smooth_Reg   : std_ulogic;
 
   -- signals
   signal next_DataOut_s : std_ulogic_vector(7 downto 0);
@@ -107,7 +109,7 @@ begin
                        XPos_Reg(7 downto 0)             when 9,
                        "0000"&YPos_Reg(11 downto 8)     when 10,
                        YPos_Reg(7 downto 0)             when 11,
-                       Status_Reg                       when 15,
+                       "000000"&Smooth_Reg&ColorMode_Reg when 15,  -- extension modes (r/w)
                        (others => '0')                  when others;
 
 
@@ -190,6 +192,7 @@ begin
     if reset_n_i = ResetActive_c then
       Reset_regs_p;
       ColorMode_Reg <= '0';
+      Smooth_Reg    <= '0';
 --      Cmd_Reg       <= "0000"&cmd_CLRS_CLRXY_c;
 --      CMD_stb       <= '1';
       Cmd_Reg       <= (others => '0');
@@ -241,6 +244,7 @@ begin
               XPos_Reg(char_rom_addr_o'range) <= std_ulogic_vector(unsigned(XPos_Reg(char_rom_addr_o'range)) +1);
             when 15 =>
                ColorMode_Reg                  <= DataIn_i(0);
+               Smooth_Reg                     <= DataIn_i(1);
             when others  => null;
           end case;
         else
@@ -454,5 +458,6 @@ begin
   raster_bg_o     <= Ctrl2_Reg(5); -- 1=Transparent Mode
   hwcuren_o       <= Ctrl2_Reg(6); -- 1=hardware cursor enable
   color_mode_o    <= ColorMode_Reg; -- 1=256 color mode
+  smooth_o        <= Smooth_Reg;    -- 1=rounded corners of scaled symbols
   
 end rtl;

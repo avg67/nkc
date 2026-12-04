@@ -1,6 +1,3 @@
-; Color Mandelbrot Demo
-; (c) 2024 by Andreas V.
-
 ;PMIn equ -2250          ; Y
 ;PMAX EQU 750
 ;QMIN EQU -1500          ; X
@@ -24,12 +21,15 @@ gdp_page_reg equ $ffffff60*2
 START:
         move.b #1,color_mode.w
         clr.b hscroll.w
-        jsr @curoff
+        moveq #!curoff,d7
+        trap #1
         clr.b d0
         clr.b d1
-        jsr @setflip
+        moveq #!setflip,d7
+        trap #1
 ;       clr.b gdp_page_reg.w
-        jsr @clr
+        moveq #!clr,d7
+        trap #1
         move #511,d1
         movea.l #m,a3
 xschleife:
@@ -83,20 +83,24 @@ ausgabe:
         beq.s weiter
         ;btst #0,d7
         ;beq.s weiter
-        jsr @moveto
-        move.b d7,d0
+        move d7,d5              ; Iterationen merken (d7 = Trap-Nummer)
+        moveq #!moveto,d7
+        trap #1
+        move.b d5,d0
         not.b d0
         add.b #COL_OFFSET,d0
 ;        sub.b #255,d0
 ;        ror.b #2,d0
         move.b d0,color.w
         move.b #$80,d0
-        jsr @cmd
+        moveq #!cmd,d7
+        trap #1
 weiter:
         dbra d2,yschleife
         dbra d1,xschleife
 warte:
-        jsr @csts
+        moveq #!csts,d7
+        trap #1
         beq.s warte
         move.b #0,color_mode.w
         rts
