@@ -44,11 +44,14 @@
      Dadurch signifikant höhere Geschwindigkeit der CPU (>90%)
      Sowie RAW-Mode für PS/2 Keyboard
 -  NKC_68k_CACHE_FAST_PS2_KEYB_PCB.fs
-   - Wie NKC_68020_PS2_KEYB_PCB jedoch mit einem 2 kByte 2-fach assoziativen unified cache
-     Dadurch signifikant höhere Geschwindigkeit der CPU (>90%)
+   - Wie NKC_68k_FAST_PS2_KEYB_PCB jedoch mit einem 2 kByte 2-fach assoziativen unified cache
+     Dadurch signifikant höhere Geschwindigkeit der CPU (>90%) und ~7MB RAM
      Sowie RAW-Mode für PS/2 Keyboard
-
-   
+-  NKC_68k_ETH_CACHE_MUX_BUS.fs
+   - Wie NKC_68020_PS2_KEYB_PCB jedoch mit gemultiplexten ext. Bus (Addresslatch) und 100Mbit internen Ethernet MAC (inkl. DMA) für neue Platine
+     https://nkcforum.de/forumdrc/index.php?mode=viewthread&forum_id=1&thread=194&z=last#post712   
+     Es ist ein externer LAN8720 Ethernet Phy notwendig
+     Sowie USB-Keyboard interface via Kompanion uC (M0S_dock)
 *****************************
 ## CPU-Zugriff auf GDP-Video-RAM:
 
