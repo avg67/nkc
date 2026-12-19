@@ -20,6 +20,8 @@ int read(int fd, void *bfr, size_t n)
     DEVICE      *dp;
     char * buffer = (char *)bfr;
 
+    if(fd>=0 && fd<_NPATH && (_path[fd].status & VALID) && _path[fd].fops)
+        return _path[fd].fops->read(&_path[fd], bfr, n);        /* JADOS file */
     if(fd<0 || fd>=_NPATH || !((pp=&_path[fd])->status & VALID) || 
                 !(dp = pp->devp)->p_read){
         errno = EBADF;

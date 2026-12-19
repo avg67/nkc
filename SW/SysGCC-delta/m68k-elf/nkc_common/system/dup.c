@@ -15,7 +15,7 @@ dup(int oldd)
 {
     int i;
         
-    if(oldd < 0 || oldd >= _NPATH){
+    if(oldd < 0 || oldd >= _NPATH || _path[oldd].fops){   /* JADOS files can not be duplicated */
         errno = EBADF;
         return -1;
     }

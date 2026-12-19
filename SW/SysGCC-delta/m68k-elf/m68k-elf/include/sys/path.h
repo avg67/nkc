@@ -71,7 +71,19 @@ typedef struct {
 	int	ri, 	/* readbuffer readindex */
 		wi,	/* 	"     writeindex */
 		cnt;	/* 	"     count */ 
+	void	*file;		/* JADOS file (jfile.c), NULL for devices */
+	const struct _fileops *fops;	/* file functions, NULL for devices */
     } PATH;
+
+/* functions of a file path (JADOS files, see nkc_common/system/jfile.c) */
+struct _fileops {
+	int	(*read)(PATH *pp, void *buf, size_t n);
+	int	(*write)(PATH *pp, const void *buf, size_t n);
+	long	(*lseek)(PATH *pp, long offset, int whence);
+	int	(*close)(PATH *pp);
+	long	(*size)(PATH *pp);
+};
+
 
 extern PATH	_path[_NPATH];
 extern DEVICE	_device_ary;

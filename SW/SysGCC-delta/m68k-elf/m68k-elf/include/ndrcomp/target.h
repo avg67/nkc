@@ -9,8 +9,10 @@
 //#include "nkc/nkc.h"
 /* 1 (68008), 2 (68000), 4 (68020) */
 
-#define cpu 1
-//#define cpu 2
+#ifndef cpu            // normally set by nkc.mk: -Dcpu=$(NKC_CPU)
+ #define cpu 1
+ //#define cpu 2
+#endif
 
 #if (cpu==2)
  #define PADDING         1  // 16bit bis (68000)
@@ -24,7 +26,7 @@
 //#define VIA_PADDING     PADDING
 //#include <sys/via6522.h>
 #define FPGA_TIMER_PADDING     PADDING
-#include <sys/fpgatimer.h>
+#include <sys/FPGATimer.h>
 #define SC_PADDING     PADDING
 #include <sys/sc6551.h>
 #define GDP_PADDING     PADDING
@@ -79,6 +81,24 @@
 
 #define DEVICE_NAMES    {"tty0", (char *)0}; 
  
-
+/*
+ * used vectors
+ */
+#define VEC_GPI0    48
+#define VEC_GPI1    49
+#define VEC_GPI2    50
+#define VEC_GPI3    51
+#define VEC_TIMD    52
+#define VEC_TIMC    53
+#define VEC_GPI4    54
+#define VEC_GPI5    55
+#define VEC_TIMB    56
+#define VEC_TX_ERR  57
+#define VEC_TX_DAT  58
+#define VEC_RX_ERR  59
+#define VEC_RX_DAT  60
+#define VEC_TIMA    61
+#define VEC_GPI6    62
+#define VEC_GPI7    63
 
 #endif

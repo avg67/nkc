@@ -67,7 +67,7 @@ SECTIONS
   /DISCARD/ :
   {
 
-  	*/libgcc.a:unwind-dw2.o
+  	/* DISABLED: (asterisk)/libgcc.a:unwind-dw2.o - matched only on Linux, not on Windows; libstdc++ needs the unwinder. Throw helpers: nothrow.cpp in libnkc */
 
   }
   .text 0x400:

@@ -276,9 +276,9 @@ static inline __attribute__((always_inline)) uint8_t get_offset(const uint8_t ro
 }
 
 
-static inline __attribute__((always_inline)) uint16_t min(uint16_t a, uint16_t b) {
+/*static inline __attribute__((always_inline)) uint16_t min(uint16_t a, uint16_t b) {
    return (a<b)?a:b;
-}
+}*/
 
 
 void get_stone(const Stone_t* const p_stone, const uint8_t orientation, Stone_t* const p_out) {

@@ -1536,7 +1536,7 @@ struct jdfcb{
 	uint16_t  cursec;		/* 40..41 */ // current sector in current track (track relative)
 	uint16_t  lasttrack;	/* 42..43 */ // last track
 	uint8_t  *pbuffer;	/* 44..47 */
-}__attribute__ ((packed));				/* otherwise datafields would be aligned ... */
+}__attribute__ ((packed, aligned(2)));	/* packed: no padding; aligned: JADOS accesses words (68000: even address) */
 typedef struct jdfcb jdfcb_t ;
 
 static inline __attribute__((always_inline)) uint8_t jd_fillfcb(jdfcb_t * const p_FCB, const char * const p_name)
@@ -1658,7 +1658,7 @@ struct jdfile_info {
   //uint8_t date[4];
   uint32_t date;
   uint8_t attribute;
-} __attribute__ ((packed));				/* otherwise datafields would be aligned ... */
+} __attribute__ ((packed, aligned(2)));				/* otherwise datafields would be aligned ... */
 typedef struct jdfile_info jdfile_info_t;
 
 struct jddisk_info {
@@ -1669,7 +1669,7 @@ struct jddisk_info {
   uint32_t o_secs;
   uint32_t f_secs;
   uint32_t f_bytes;
-} __attribute__ ((packed));				/* otherwise datafields would be aligned ... */
+} __attribute__ ((packed, aligned(2)));				/* otherwise datafields would be aligned ... */
 typedef struct jddisk_info jddisk_info_t;
 
 static inline __attribute__((always_inline)) uint8_t jd_fileinfo(jdfcb_t * const p_FCB, volatile jdfile_info_t * p_info)
@@ -1877,7 +1877,7 @@ static inline __attribute__((always_inline)) uint8_t jd_setrec(jdfcb_t * const p
     "movem.l (%%sp)+, %%a5-%%a6" "\n\t" \
     : "=r"(ret)                               /* outputs */    \
     : "g"(__setrec),"g"(p_FCB),"g"(block)     /* inputs */    \
-    : "d1","d7","a1"                          /* clobbered regs */ \
+    : "d1","d6","d7","a1"                     /* clobbered regs (SETREC destroys d6.w) */ \
     );
     return ret;
 }

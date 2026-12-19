@@ -9,6 +9,9 @@
 
 PATH    _path[_NPATH];
 
+/* JADOS files (jfile.c): only linked if a program uses fopen (nkc.mk), stat, remove, rename or -u _jf_open */
+extern int _jf_open(PATH *pp, const char *name, int flags) __attribute__((weak));
+
 /*
  * globals for search environment
  */
@@ -35,8 +38,22 @@ open(const char *name, int flags, ...)          /* mode is never used */
         }
         pd = tmpdev;
         if(!pd) {
-            errno =  ENOENT;
-            return -1;  
+            if(!_jf_open) {
+                errno =  ENOENT;
+                return -1;
+            }
+            for(fd = 0; (_path[fd]).status & VALID; fd++)
+                if(fd == _NPATH - 1){
+                    errno = EMFILE;
+                    return -1;
+                }
+            pp = _path + fd;
+            memset(pp, 0, sizeof(PATH));
+            pp->assoc = _NPATH;
+            if(_jf_open(pp, name, flags) < 0) return -1;
+            pp->status = VALID;
+            pp->mode = flags;
+            return fd;
         } else {
 /* found empty path-descriptor */
             for(fd = 0; (_path[fd]).status & VALID; fd++)
@@ -46,6 +63,8 @@ open(const char *name, int flags, ...)          /* mode is never used */
                 } 
             pp = _path + fd;
             pp->devp = pd;
+            pp->file = NULL;
+            pp->fops = NULL;
             if(pd->p_open(pd->devnum) == FAIL){
                 errno = ENOENT;
                 return -1;

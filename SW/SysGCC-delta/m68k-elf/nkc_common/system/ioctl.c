@@ -16,7 +16,7 @@ ioctl(fd, code, buf)
     int         wf;
     struct ttychars *cp;
 
-    if(fd < 0 || fd>=_NPATH || !((pp = _path + fd)->status & VALID)){ 
+    if(fd < 0 || fd>=_NPATH || !((pp = _path + fd)->status & VALID) || pp->fops){ 
         errno = EBADF;
         return -1;
     }

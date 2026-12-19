@@ -13,6 +13,11 @@ int close(int fd)
         errno = EBADF;
         return -1;
     }
+    if(pp->fops) {                                  /* JADOS file */
+        int r = pp->fops->close(pp);
+        pp->status &= ~VALID;
+        return r;
+    }
     if(pp->devp->p_close) pp->devp->p_close(pp->devp->devnum); 
     _path[fd].status &= ~VALID;
     return 0;

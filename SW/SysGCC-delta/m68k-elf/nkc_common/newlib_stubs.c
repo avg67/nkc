@@ -25,7 +25,7 @@
 #include "nkc/nkc.h"
 
 #define FIFO_SIZE 256
-#include "../../nkc_common/fifo.h"
+#include "fifo.h"
 
 #define BACKSPACE 0x7F
 

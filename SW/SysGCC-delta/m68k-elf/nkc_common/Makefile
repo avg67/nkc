@@ -1,11 +1,10 @@
-# Host generic commands
-RM=rm -f
-MV=mv -f
-INSTALL=cp
+# libnkc.a: JADOS system calls for newlib (open/read/write/...), C++ support without exceptions
+#   make                build libnkc.a (NKC_CPU=2, NKC_ARCH=-m68000 default, see nkc_tools.mk)
+#   make install        copy it to the multilib directory $(GCCDIR)/m68k-elf/lib/$(NKC_MULTIDIR)/
+#   e.g. 68020 without FPU: make clean all install NKC_ARCH="-m68020 -msoft-float"
+include nkc_tools.mk
 
-# source files.
-#crt0.c
-SRC =  	newlib_stubs.c \
+SRC =   newlib_stubs.c \
         system/open.c \
         system/close.c \
         system/creat.c \
@@ -15,48 +14,40 @@ SRC =  	newlib_stubs.c \
         system/lseek.c \
         system/read.c \
         system/stat.c \
-        system/write.c
+        system/write.c \
+        system/jfile.c
 
-OBJ = $(SRC:.c=.o)
+# C++ support (libstdc++ without exceptions)
+CPPSRC = nothrow.cpp
+
+OBJ = $(SRC:.c=.o) $(CPPSRC:.cpp=.o)
 
 TARGET = libnkc.a
 
-# include directories
-INCLUDES = -I. -I../include/ #-I/usr/local/include
+INCLUDES = -I.
 
-# C compiler flags
-CFLAGS=-g -Os -m68000 -Wall -fomit-frame-pointer -nostartfiles -std=gnu99 -Dndrcomp -DUSE_JADOS #-ffunction-sections -fdata-sections
+CFLAGS   = -g -Os $(NKC_ARCH) -Wall -fomit-frame-pointer -std=gnu99 -Dndrcomp -DUSE_JADOS -Dcpu=$(NKC_CPU)
+CPPFLAGS = -g -Os $(NKC_ARCH) -Wall -fomit-frame-pointer -std=gnu++11 -fno-exceptions -fno-rtti \
+           -ffunction-sections -fdata-sections -Dcpu=$(NKC_CPU)
 
-# 68k compiler and tools
-DEVC_PREFIX=m68k-elf-
-CC=$(DEVC_PREFIX)gcc.exe
-CPP=$(DEVC_PREFIX)g++.exe
-AS=$(DEVC_PREFIX)as.exe
-AR=$(DEVC_PREFIX)ar.exe
-RAN=$(DEVC_PREFIX)ranlib.exe
-SIZE=$(DEVC_PREFIX)size.exe
-OBJCOPY=$(DEVC_PREFIX)objcopy.exe
-OBJDUMP=$(DEVC_PREFIX)objdump.exe
-# library paths
-#LIBS = -L../ -L/usr/local/lib -lm
-
-# Linker Flags
-LDFLAGS= -g
-
-.SUFFIXES: .c
+.SUFFIXES:
 
 all: $(TARGET)
 
 %.o : %.c
 	$(CC) $(INCLUDES) $(CFLAGS) -c $< -o $@
 
-$(TARGET): $(OBJ)
-	$(AR) rv $@ $?
-	$(RAN) $@
+%.o : %.cpp
+	$(CXX) $(INCLUDES) $(CPPFLAGS) -c $< -o $@
 
-.PHONY : install 
-install : $(TARGET)
-	$(INSTALL) $(TARGET) ../m68k-elf/lib/m68000/
- 
+$(TARGET): $(OBJ)
+	$(RM) $@
+	$(AR) rc $@ $^
+	$(RANLIB) $@
+
+.PHONY: install clean
+install: $(TARGET)
+	cp $(TARGET) $(GCCDIR)/m68k-elf/lib/$(NKC_MULTIDIR)/
+
 clean:
-	$(RM) $(OBJ) $(OUT) *.bak
+	$(RM) $(OBJ) $(TARGET)

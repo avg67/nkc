@@ -15,6 +15,8 @@ int write(int fd, const void *bfr, size_t n)
     DEVICE      *dp;
     const char* buffer = (const char*) bfr;
 
+    if(fd>=0 && fd<_NPATH && (_path[fd].status & VALID) && _path[fd].fops)
+        return _path[fd].fops->write(&_path[fd], bfr, n);       /* JADOS file */
     if(fd<0 || fd>=_NPATH || !((pp=&_path[fd])->status & VALID) || 
                 !(dp = pp->devp)->p_write){
         errno = EBADF;
