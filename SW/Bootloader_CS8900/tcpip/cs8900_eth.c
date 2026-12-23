@@ -53,12 +53,32 @@
 
 //-----------------------------------------------------------------------------
 
-static inline void cs_reset(void)
+static inline uint8_t cs_reset(void)
 {
-    CS_DEBUG("CS8900-Reset\r\n");
-    Write_PP_8900(PP_SelfCTL, POWER_ON_RESET);    // Soft-Reset the Ethernet-Controller
 
-    while (!(Read_PP_8900(PP_SelfST) & INIT_DONE));    // wait until chip-reset is done
+    for (uint8_t i=0u;i<5u;i++) {
+        CS_DEBUG("CS8900-Reset\r\n");
+        Write_PP_8900(PP_SelfCTL, POWER_ON_RESET);    // Soft-Reset the Ethernet-Controller
+
+        //while (!(Read_PP_8900(PP_SelfST) & INIT_DONE));    // wait until chip-reset is done
+        const clock_t start_time = _clock(NULL);
+        bool timeout=false;
+        while (!(Read_PP_8900(PP_SelfST) & INIT_DONE))    // wait until chip-reset is done
+        {
+            const clock_t now = _clock(NULL);
+            //iprintf("t: %u, %u\r\n",(unsigned int)now,(unsigned int)start_time);
+            if ((now-start_time) >= CLOCKS_PER_SEC) {
+                CS_DEBUG("CS8900-Reset Timeout!\r\n");
+                timeout=true;
+                break;
+            }
+        }
+        if(!timeout) {
+            CS_DEBUG("CS8900-Reset done\r\n");
+            return 0u;
+        }
+    }
+    return 0xffu;
 }
 
 /**********************************************************************************
@@ -92,12 +112,12 @@ static inline void cs_reset(void)
             asm volatile(
             "# asm"                 "\n\t" \
             "lea %0,%%a0"           "\n\t" /*CS8900.data0_l*/ \
-    "wf1_%=: movew %%a1@+,%%d0"     "\n\t" /* 8 */ \
+    "wf1_%=: movew %%a1@+,%%d0"     "\n\t" \
     /*"wf1_%=: moveb %%a1@+,%%d0"*/     "\n\t" \
             /*"lslw #8,%%d0"*/          "\n\t" \
             /*"moveb %%a1@+,%%d0"*/     "\n\t" \
-            "movepw %%d0,0(%%a0)"   "\n\t"  /* 16  -> 12 (single move a1+,(a0)) -> total: 34 -> 22 cycles -> ~34% reduction */ \
-            "dbra %%d1,wf1_%="      "\n\t" /* 10 */ \
+            "movepw %%d0,0(%%a0)"   "\n\t" \
+            "dbra %%d1,wf1_%="      "\n\t" \
             "movew %1,%%d0"         "\n\t" /*len*/ \
             "btstb #0,%%d0"         "\n\t" \
             "beqs wf2_%="           "\n\t" \
@@ -202,9 +222,12 @@ uint8_t cs_init(void)
     const uint16_t chip_id = Read_PP_8900(PP_ChipID);
     CS_DEBUG("CS8900-ID: 0x%04X\r\n",chip_id);
     if(chip_id!=CHIP_ID) {
+        CS_DEBUG("CS8900-ID wrong\r\n");
         return 0xffu;		// Failed to read CS8900A's ID!
     }
-    cs_reset();
+    if (cs_reset()!=0u) {
+        return 0xffu;		// Failed to reset CS8900A
+    }
 
     // Read individual MAC from Array and set...
     const uint16_t* pmac = (const uint16_t*)my_mac;

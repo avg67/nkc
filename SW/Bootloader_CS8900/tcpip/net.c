@@ -1456,7 +1456,10 @@ uchar Init_net(void){
 
     _clock(timer_func);
 
-    if(cs_init()) return 1; // ERROR (MAC set as global!)
+    if(cs_init()) {
+        iprintf("Error: Net init failed!\r\n");
+        return 1; // ERROR (MAC set as global!)
+    }
     rcv_ofs=0u;
     _delay_ms(100); // May needs a few msec until ready
     return 0u;

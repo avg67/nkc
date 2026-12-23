@@ -249,8 +249,8 @@
 #define MYMAC6	0x3F*/
 
 
-    //#define CS_DEBUG iprintf
-    #define CS_DEBUG(...)
+    #define CS_DEBUG iprintf
+    //#define CS_DEBUG(...)
 
     #define Write_8900(addr, data) \
         addr = LO8(data); \
