@@ -86,7 +86,7 @@ createdirs:
 $(PROGS):	$(OBJS) 
 	$(CC) $(CPPFLAGS) -c -o $(OBJPATH)/crt0.o $(COMMON_DIR)crt0.c
 	#Link
-	$(CPP) $(CPPFLAGS) $(LDFLAGS) -o $@ $(OBJS)
+	$(CPP) $(CPPFLAGS) $(LDFLAGS) -o $@ $(OBJS) -lnkc  # -lnkc before libstdc++: throw helpers without exceptions (nkc_common/nothrow.cpp)
 #	$(MV) *.o $(OUTDIR)
 #	$(RM) $(LIST)
 	$(OBJDUMP) -S $(PROGS) > $(LIST)

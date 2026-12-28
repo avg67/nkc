@@ -10,7 +10,7 @@
 /* 1 (68008), 2 (68000), 4 (68020) */
 
 #ifndef cpu            // normally set by nkc.mk: -Dcpu=$(NKC_CPU)
- #define cpu 1
+ #define cpu 2
  //#define cpu 2
 #endif
 
@@ -40,6 +40,7 @@
 #include <sys/ioe.h>
 #define CS_PADDING   PADDING
 #include <sys/cs8900.h>
+#include <sys/oc_ethmac.h>      // OpenCores ethmac (Tang Nano SoC), 32 bit, no PADDING
 
 #define INST_PER_SEC    300000L
 #define VECTOR_NUMBER   64
@@ -75,6 +76,12 @@
 #define IOE             (*(volatile IOE *)(0xffffff30L <<PADDING))
 //#define IOE             (*(volatile IOE *)(0xffffff48L <<PADDING))
 #define CS8900          (*(volatile CS8900 *)(0xffffffD0L <<PADDING))
+
+/* Tang Nano 20K SoC (68000/TG68, 16 bit bus): OpenCores Ethernet MAC + non-cacheable window */
+#define OC_ETH          (*(volatile OC_ETHMAC *)OC_ETH_BASE)
+#define OC_ETH_BD       ((volatile OC_ETH_BD_T *)OC_ETH_BD_BASE)          // OC_ETH_BD[i], TX: 0..tx_bd_num-1
+#define OC_ETH_RX_BD    ((volatile OC_ETH_BD_T *)OC_ETH_BD_BASE + OC_ETH.tx_bd_num) // first RX BD
+#define OC_NC_WINDOW    (*(volatile OC_NC_WINDOW_T *)OC_NC_WINDOW_BASE)
 
 
 

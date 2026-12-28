@@ -54,8 +54,18 @@ ELF   = $(OUTDIR)$(TARGET).elf
 .PHONY: all clean clean_all print_codesize load
 all: $(OUTDIR)$(TARGET).68k $(OUTDIR)$(TARGET).s19 $(OUTDIR)$(TARGET).lst print_codesize
 
+# MSYS uses POSIX recipes even though OS is Windows_NT; native make may use cmd.exe.
+ifeq ($(OS),Windows_NT)
+  ifneq ($(findstring /,$(SHELL)),)
+    NKC_MKDIR = mkdir -p "$@"
+  else
+    NKC_MKDIR = if not exist "$@" mkdir "$@"
+  endif
+else
+  NKC_MKDIR = mkdir -p $@
+endif
 $(OUTDIR) $(OBJPATH):
-	@mkdir -p $@
+	@$(NKC_MKDIR)
 
 # rm_ram1.ld: STARTUP(obj/crt0.o)
 $(OBJPATH)/crt0.o: $(NKC_COMMON)crt0.c | $(OBJPATH)
@@ -86,9 +96,26 @@ $(foreach s,$(filter %.s %.S,$(ASM_SRCS)),$(eval $(call NKC_COMPILE,$(s),$$(CC) 
 
 -include $(OBJS:.o=.d) $(OBJPATH)/crt0.d
 
+ifeq ($(OS),Windows_NT)
+  ifneq ($(findstring /,$(SHELL)),)
 clean:
 	$(RM) $(OBJPATH)/*.o $(OBJPATH)/*.d $(OUTDIR)$(TARGET).elf $(OUTDIR)$(TARGET).68k \
 	      $(OUTDIR)$(TARGET).s19 $(OUTDIR)$(TARGET).lst $(OUTDIR)$(TARGET).map
+  else
+clean:
+	@if exist "$(subst /,\,$(OBJPATH))\*.o" del /Q /F "$(subst /,\,$(OBJPATH))\*.o"
+	@if exist "$(subst /,\,$(OBJPATH))\*.d" del /Q /F "$(subst /,\,$(OBJPATH))\*.d"
+	@if exist "$(subst /,\,$(OUTDIR))$(TARGET).elf" del /Q /F "$(subst /,\,$(OUTDIR))$(TARGET).elf"
+	@if exist "$(subst /,\,$(OUTDIR))$(TARGET).68k" del /Q /F "$(subst /,\,$(OUTDIR))$(TARGET).68k"
+	@if exist "$(subst /,\,$(OUTDIR))$(TARGET).s19" del /Q /F "$(subst /,\,$(OUTDIR))$(TARGET).s19"
+	@if exist "$(subst /,\,$(OUTDIR))$(TARGET).lst" del /Q /F "$(subst /,\,$(OUTDIR))$(TARGET).lst"
+	@if exist "$(subst /,\,$(OUTDIR))$(TARGET).map" del /Q /F "$(subst /,\,$(OUTDIR))$(TARGET).map"
+  endif
+else
+clean:
+	$(RM) $(OBJPATH)/*.o $(OBJPATH)/*.d $(OUTDIR)$(TARGET).elf $(OUTDIR)$(TARGET).68k \
+	      $(OUTDIR)$(TARGET).s19 $(OUTDIR)$(TARGET).lst $(OUTDIR)$(TARGET).map
+endif
 
 clean_all: clean
 	$(MAKE) all

@@ -5,7 +5,7 @@
 #else
   #include <stdio.h>
 #endif
-#include "Complex.h"
+#include "complex.h"
 using namespace std;
  
 Complex::Complex(double real, double imag)
