@@ -51,7 +51,7 @@ SysGCC in `C:/SysGCC/m68k-elf` with the NKC delta installed. Build from the MSYS
     export PATH="$GCCDIR/bin:/usr/bin:/bin"
     make
     make clean all ETH_DRV=cs8900       # build for the CS8900 card
-    make ETH_DRV=oc ETH_LOG_LEVEL=0 ETH_LOG_FILE=0 # OC Ethernet MAC without optional logging
+    make ETH_DRV=oc ETH_LOG_LEVEL=0 ETH_LOG_FILE=0 ETH_LOG_CONSOLE=0 # OC Ethernet MAC without logging
     make ETH_DRV=oc NET_ENABLE_TCP=0    # UDP/DHCP/TFTP only; TCP and its stack buffers omitted
 
 For a different SysGCC installation, set `GCCDIR` to its MSYS path, for example
@@ -82,13 +82,13 @@ that use TCP; switching this option automatically rebuilds the objects.
 |---|---|---|
 | `ETH_DRV=oc\|cs8900` | `oc` | Ethernet driver: OpenCores ethmac (Tang Nano SoC) or CS8900 card |
 | `NET_ENABLE_TCP=0\|1` | `1` | 0 = compile out TCP processing and TCP-only stack storage; use for UDP-only applications such as this TFTP loader |
-| `ETH_LOG_LEVEL=0..3` | `1` | 0 = optional logging off (errors still print to the console), 1 = init, errors, statistics, TFTP events, 2 = + every frame (RX/TX, ARP, UDP), 3 = + hex dump of the first 64 bytes of each frame |
+| `ETH_LOG_LEVEL=0..3` | `0` | 0 = optional logging off (errors still print to the console), 1 = init, errors, statistics, TFTP events, 2 = + every frame (RX/TX, ARP, UDP), 3 = + hex dump of the first 64 bytes of each frame |
 | `ETH_LOG_FILE=0\|1` | `0` | 1 = log into `0:ETHLOG.TXT` (RAM disk) from the start |
-| `ETH_LOG_CONSOLE=0\|1` | `1` | 0 = optional log only into the file (if one is open); errors still print to the console |
+| `ETH_LOG_CONSOLE=0\|1` | `0` | 0 = optional log only into the file (if one is open); errors still print to the console |
 | `ETH_LOG_FLUSH=0\|1` | `1` | 1 = write the log file after every line (nothing lost on a crash), 0 = buffered (faster) |
 | `OC_ETH_NO_NC_WINDOW=1` | – | SoC variant without cache: the non-cacheable window (0xFFFFA000) is not set |
 | `OC_ETH_RXBD_NUM=n` | `4` | number of RX buffers / RX buffer descriptors (1536 bytes each) |
-| `OC_ETH_DUPLEX=full\|half\|auto` | `full` | full: PHY advertises 100 Mbit full duplex, MODER `0xA443`; half: 100 Mbit half duplex, MODER `0xA043` (like the 8051 firmware); auto: PHY advertises both, the MAC (FULLD, IPGT) follows the result of the autonegotiation |
+| `OC_ETH_DUPLEX=full\|half\|auto` | `full` | full: PHY advertises 100 Mbit full duplex, MODER `0xA443`; half: 100 Mbit half duplex, MODER `0xA043`; auto: PHY advertises both, the MAC (FULLD, IPGT) follows the result of the autonegotiation |
 
 Further defines (only in the sources / with `DEFS=-D...`): `DHCP_TIMEOUT_MS` (2000), `DHCP_RETRIES` (4),
 `TFTP_RETRIES` (5), `ETH_LOG_DEFAULT_FILE` (`"0:ETHLOG.TXT"`, `tcpip/eth_log.h`).
@@ -208,7 +208,7 @@ Prefixes: `ETH:` driver (init, PHY, frames, errors), `NET:` stack (ARP, ping, UD
 - MODER.RST has no function in this ethmac: stopping the DMA uses a wait time, there is no hardware "DMA idle" status.
 - Duplex: default full duplex (MODER `$A443`, IPGT 0x15). In half duplex the MAC evaluates COL/CRS, which the RMII
   converter (Gowin IP) derives from CRS_DV - with a full duplex link this causes false collisions, so half duplex only
-  makes sense with a half duplex partner. The 8051 firmware used MODER `$A043` (half) without configuring the PHY.
+  makes sense with a half duplex partner.
 - Ping answers are limited to 32 bytes payload (header buffer of the stack).
 - TFTP server mode: request and transfer use port 69 (behaviour of the original).
 - The TCP part of the stack is not used by the TFTP loader and not tested. It can be omitted with

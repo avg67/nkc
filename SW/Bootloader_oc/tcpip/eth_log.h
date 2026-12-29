@@ -3,8 +3,8 @@
  *
  * Compile time (Makefile variables / defines):
  *   ETH_LOG_LEVEL   0 = optional logging off (errors still print), 1 = init/errors/statistics, 2 = + every frame, 3 = + hex dumps
- *   ETH_LOG_CONSOLE 1 = output on the console (default), 0 = only into the log file if one is open
- *                   (less timing impact; without open file the console is used)
+ *   ETH_LOG_CONSOLE 1 = output on the console, 0 = only into the log file if one is open (default)
+ *                   (less timing impact; 0 means no console output)
  *   ETH_LOG_FILE    1 = log into ETH_LOG_DEFAULT_FILE (drive 0: = RAM disk) from the start, 0 = no (default)
  *   ETH_LOG_FLUSH   1 = flush the file after every line (default, nothing lost on a crash), 0 = buffered
  * Run time: "tftp ... -L [file]" logs into the file (default ETH_LOG_DEFAULT_FILE).
@@ -22,10 +22,10 @@
 #define ETH_ERROR(...) do { iprintf(__VA_ARGS__); } while (0)
 
 #ifndef ETH_LOG_LEVEL
- #define ETH_LOG_LEVEL 1
+ #define ETH_LOG_LEVEL 0
 #endif
 #ifndef ETH_LOG_CONSOLE
- #define ETH_LOG_CONSOLE 1
+ #define ETH_LOG_CONSOLE 0
 #endif
 #ifndef ETH_LOG_FLUSH
  #define ETH_LOG_FLUSH 1

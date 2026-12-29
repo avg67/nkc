@@ -32,7 +32,9 @@ bool eth_log_open(const char* name)
     if (ETH_LOG_FLUSH) {
         fflush(log_fp);
     }
-    iprintf("ETH: logging into %s\r\n", name);
+    if (ETH_LOG_CONSOLE) {
+        iprintf("ETH: logging into %s\r\n", name);
+    }
     return true;
 }
 
@@ -47,7 +49,7 @@ void eth_log_close(void)
 void eth_log_printf(const char* fmt, ...)
 {
     va_list ap;
-    if (ETH_LOG_CONSOLE || (log_fp == NULL)) {
+    if (ETH_LOG_CONSOLE) {
         va_start(ap, fmt);
         viprintf(fmt, ap);
         va_end(ap);

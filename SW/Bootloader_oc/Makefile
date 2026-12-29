@@ -1,6 +1,6 @@
 # TFTP loader for JADOS (NKC)
 #
-#   make                         OpenCores ethmac with DMA (Tang Nano SoC), log level 1
+#   make                         OpenCores ethmac with DMA (Tang Nano SoC), logging disabled
 #   make ETH_DRV=cs8900          CS8900 Ethernet card
 #   make NET_ENABLE_TCP=0        Disable TCP and its RX/TX stack buffers (UDP/DHCP/TFTP only)
 #   make ETH_LOG_LEVEL=2         0 = optional log off (errors still print), 1 = init/errors, 2 = + every frame, 3 = + hex dumps
@@ -21,9 +21,9 @@
 TARGET  = tftp
 
 ETH_DRV       ?= oc
-ETH_LOG_LEVEL ?= 1
+ETH_LOG_LEVEL ?= 0
 ETH_LOG_FILE    ?= 0
-ETH_LOG_CONSOLE ?= 1
+ETH_LOG_CONSOLE ?= 0
 ETH_LOG_FLUSH   ?= 1
 NET_ENABLE_TCP  ?= 1
 

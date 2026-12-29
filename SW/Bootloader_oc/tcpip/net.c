@@ -9,7 +9,10 @@
 #include <string.h>
 
 #define FLEXGATE
-#define TIMER ((CLOCKS_PER_SEC * 36u) / 1000u)  //~35ms = ~28Hz
+#define NET_TIMER_TICK_MS 36u
+#define NET_TIMER_PRESCALER ((CLOCKS_PER_SEC * NET_TIMER_TICK_MS) / 1000u)
+#define NET_TIMER_INTERVAL_MS 500u
+#define NET_TIMER_TICKS ((NET_TIMER_INTERVAL_MS + NET_TIMER_TICK_MS / 2u) / NET_TIMER_TICK_MS)
 
 #include "eth_drv.h"  // Ethernet driver (OpenCores ethmac or CS8900)
 #include "net.h"  // Basic network handling (public)
@@ -38,8 +41,6 @@ typedef struct{
 /**********************************************************************************
 * Private Definitions (not in net.h)
 **********************************************************************************/
-#define TIMER_FRQ 22  // (exactly 22.888 @ 18 MHz) Timer Frequency in Hz (<512!)
-
 #if NET_ENABLE_TCP
 /************ TCP Soecket states *************************/
 //#define TCP_CLOSED  0 // 0 for all: Socket closed (and listen)
@@ -199,10 +200,10 @@ static HFRAME hframe;
 static uint16_t rx_l3_len;
 
 /**********************************************************************************
-* The timer, counts down with about 2 Hz
+* The timer counts down at approximately 2 Hz
 **********************************************************************************/
-static volatile uchar  net_timer; // Temporary value, counts down until by an IRQ
-static uchar  net_service_cnt; // Additional Timer, counts up. twice /sec.
+static volatile uchar  net_timer; // Counts down until it reaches zero
+static uchar  net_service_cnt; // Additional timer, counts up twice per second
 
 /**********************************************************************************
 * The 'official' buffers in XRAM
@@ -1557,7 +1558,7 @@ uint16_t __attribute__((optimize("-O3"))) poll_net(void){
     const uint16_t len = eth_rx_poll();   // without CRC
     if(len)
     {
-        if(len<14u+28u) return 0u;    // shorter than Ethernet + ARP (min. frame is 60 bytes)
+        if(len<(14u+28u)) return 0u;    // shorter than Ethernet + ARP (min. frame is 60 bytes)
         rx_l3_len=len-14u;
         (void)eth_rd_word(); 		// Skip OUR MAC... (6 Bytes)			2
         (void)eth_rd_long();										//			4
@@ -1579,11 +1580,11 @@ uint16_t __attribute__((optimize("-O3"))) poll_net(void){
             return process_IP();
         } // ignore unknown frames
     }else{
-        // Do soemthing periodically net_timer decremented 2 times per Sec!... ***
+        // Do periodic work when the approximately 500 ms idle timer expires
         if(!net_timer){
             eth_link_check();   // PHY link up/down, duplex (OC ethmac)
             net_service_cnt++;  // Sequence-Timer Highbyte
-            net_timer=TIMER_FRQ/2u; // about 0.5 Hz ONLY after one complete IDLE-pass...
+            net_timer=NET_TIMER_TICKS; // Restart the approximately 2 Hz idle timer
             UC_SOCKET* psock = uc_socket;
             for(uint16_t ui=0u;ui<MAX_SOCK;ui++,psock++){
                 if(psock->state){  // Examine only non-0-state-Sockets
@@ -1604,9 +1605,9 @@ uint16_t __attribute__((optimize("-O3"))) poll_net(void){
 volatile bool timer_flag=false;
 
 static void timer_func() {
-  static uint8_t _prescaler = TIMER;
+  static uint8_t _prescaler = NET_TIMER_PRESCALER;
   if (!--_prescaler) {
-    _prescaler = TIMER;
+    _prescaler = NET_TIMER_PRESCALER;
     timer_flag = true;
     register uchar h=net_timer;
     if(h) net_timer=(--h);
