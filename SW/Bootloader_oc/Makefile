@@ -2,6 +2,7 @@
 #
 #   make                         OpenCores ethmac with DMA (Tang Nano SoC), log level 1
 #   make ETH_DRV=cs8900          CS8900 Ethernet card
+#   make NET_ENABLE_TCP=0        Disable TCP and its RX/TX stack buffers (UDP/DHCP/TFTP only)
 #   make ETH_LOG_LEVEL=2         0 = optional log off (errors still print), 1 = init/errors, 2 = + every frame, 3 = + hex dumps
 #   make ETH_LOG_FILE=1          log into 0:ETHLOG.TXT (RAM disk) from the start (at run time: tftp ... -l [file])
 #   make ETH_LOG_CONSOLE=0       log only into the file (if open), not on the console
@@ -24,10 +25,12 @@ ETH_LOG_LEVEL ?= 1
 ETH_LOG_FILE    ?= 0
 ETH_LOG_CONSOLE ?= 1
 ETH_LOG_FLUSH   ?= 1
+NET_ENABLE_TCP  ?= 1
 
 CSRCS   = boot.c tftp.c crc32.c tcpip/dhcp.c tcpip/net.c tcpip/netutil.c tcpip/eth_log.c
 DEFS    = -I. -I./tcpip -I$(GCCDIR)/nkc_common/nkc -DETH_LOG_LEVEL=$(ETH_LOG_LEVEL) \
-          -DETH_LOG_FILE=$(ETH_LOG_FILE) -DETH_LOG_CONSOLE=$(ETH_LOG_CONSOLE) -DETH_LOG_FLUSH=$(ETH_LOG_FLUSH)
+          -DETH_LOG_FILE=$(ETH_LOG_FILE) -DETH_LOG_CONSOLE=$(ETH_LOG_CONSOLE) -DETH_LOG_FLUSH=$(ETH_LOG_FLUSH) \
+          -DNET_ENABLE_TCP=$(NET_ENABLE_TCP)
 
 ifeq ($(ETH_DRV),cs8900)
   CSRCS += tcpip/cs8900_eth.c

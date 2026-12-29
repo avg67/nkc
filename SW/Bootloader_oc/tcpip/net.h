@@ -33,6 +33,9 @@
 #define USE_UDP_CLIENT // If defined: UDP-Client added (Active open, Active ARP), not req. for simple webserver
 
 //#define USE_TCP_CLIENT // If defined: TCP-Client (Active open, Active ARP) added, not req. for simple webserver
+#ifndef NET_ENABLE_TCP
+ #define NET_ENABLE_TCP 1
+#endif
 
 // RX-Buffer (only one)
 #define MAX_RX 2048   // May be up to 1400-1500 Bytes, use at least 100 Bytes
@@ -111,10 +114,12 @@ typedef union{
 
 typedef uchar MAC[6]; // define it as a type
 
+#if NET_ENABLE_TCP
 typedef struct {
     bool allocated;
     char buffer[MAX_TX]  __attribute__ ((aligned (2)));
 }TX_BUFFER;
+#endif
 
 typedef struct{
     uchar  socket_type;  // Usage for this socket, see above
@@ -133,12 +138,15 @@ typedef struct{
 #endif
     uint16_t local_port;  // Our port for UDP and TCP (HTTP==80)
 
+#if NET_ENABLE_TCP
     WORD2_LONG sack;  // TCP-Acknowledge nr. (of remote node)
     WORD2_LONG sseq;  // TCP-Sequence nr. (== rel. Data Pointer)
+#endif
 
     uchar retry_cnt;  // Up-Counter for retries (may be later used as an exponent for timer)
     uchar timer;   // Counts down to 0, then something may happen or not...
 
+#if NET_ENABLE_TCP
     // Here 3 Packets for each Socket reserved
     uint16_t  buf_outsize3;  			// 0 for NO-Data, Size o following pointer...
     unsigned long sseq_3;  		// TCP-Sequence nr. (== rel. Data Pointer for this pack)
@@ -151,6 +159,7 @@ typedef struct{
     uint16_t  buf_outsize1;  			// 0 for NO-Data, Size o following pointer...
     unsigned long sseq_1;  		// TCP-Sequence nr. (== rel. Data Pointer)
     TX_BUFFER  *p_outbuf1;       	// Pointer to avtive fragment 1 for this socket (outgoing)
+#endif
 } UC_SOCKET;
 
 extern const uchar  my_mac[6];  // init to ($51:$80:IP)
@@ -261,19 +270,23 @@ extern uint16_t  rcv_ofs;
 **********************************************************************************/
 
 // Low Level (Use only in special cases).
+#if NET_ENABLE_TCP
 TX_BUFFER * allocate_tx_buf(void);
 void free_tx_buf(TX_BUFFER * pbuf);
+#endif
 //void free_match_socket(void);
 void send_request_ARP(unsigned long ipl);
 void send_udp(char * dt, uint16_t len,MAC  *pmac,unsigned long rem_ipl,uint16_t sport, uint16_t dport);
 
 
 // TCP
+#if NET_ENABLE_TCP
 uint16_t send_socket_tcp(uchar sock, TX_BUFFER * pbuf, uint16_t datalen);
 uint16_t notready_socket_tcp(uchar sock, uchar flag);
 uint16_t stringsend_socket_tcp(uchar sock, char * pd);
 uint16_t close_socket_tcp(uchar sock);
 uint16_t open_socket_tcp(uchar sock,unsigned long remote_ipl,unsigned int remote_port);
+#endif
 
 // UDP
 uint16_t open_socket_udp(uchar sock,unsigned long remote_ipl,unsigned int remote_port);

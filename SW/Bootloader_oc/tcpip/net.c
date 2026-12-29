@@ -40,6 +40,7 @@ typedef struct{
 **********************************************************************************/
 #define TIMER_FRQ 22  // (exactly 22.888 @ 18 MHz) Timer Frequency in Hz (<512!)
 
+#if NET_ENABLE_TCP
 /************ TCP Soecket states *************************/
 //#define TCP_CLOSED  0 // 0 for all: Socket closed (and listen)
 
@@ -54,6 +55,7 @@ typedef struct{
 // ** Client States
 #ifdef USE_TCP_CLIENT
  #define TCP_SYNSENT  5   // Arp was Ok, send SYN now
+#endif
 #endif
 
 /************ UDP Socket states *************************/
@@ -76,8 +78,10 @@ typedef struct{
 #define TURGE 0x20  // Flag ignored
 
 
+#if NET_ENABLE_TCP
 // private prototypes
 static void free_match_socket(UC_SOCKET* p_match_socket);
+#endif
 
 
 /**********************************************************************************
@@ -121,12 +125,14 @@ IP_ADR gateway_ip;
 **********************************************************************************/
 
 
+#if NET_ENABLE_TCP
 typedef struct{ // Definition
     IP_ADR sip;
     IP_ADR dip;
     uint16_t pcol; // 6 for TCP, 17 for UDP
     uint16_t len;
 } PSEUDO_HDR;
+#endif
 
 
 // Same variables for initial examination of incomming frames
@@ -146,6 +152,7 @@ typedef struct{ // Size: 40 Bytes
     uchar d[32]; // large enough for a standard WINDOWS ping...
 } PING_INFO;  // A frame for a standard PING
 
+#if NET_ENABLE_TCP
 typedef struct{ // Size: 20 Bytes
     uint16_t sport; // Source port
     uint16_t dport; // Destination port
@@ -160,6 +167,7 @@ typedef struct{ // Size: 20 Bytes
     uint16_t checksum; //
     uint16_t urgent; // urgend pointer (commonly unused)
 } TCP_HDR;
+#endif
 
 #ifdef USE_UDP
 typedef struct{ // Size: 8 Bytes (Struct. Currently not used)
@@ -175,7 +183,9 @@ typedef struct{ // Size: 8 Bytes (Struct. Currently not used)
 typedef union{
     ARP_INFO  arp_info; // 2.nd Level
     PING_INFO ping_info; // 2.nd Level
+#if NET_ENABLE_TCP
     TCP_HDR  tcp_hdr; // 3.rd Level, remote IP in remote_ip, rest of IP_HDR known.
+#endif
 #ifdef USE_UDP
     UDP_HDR  udp_hdr; // 3.rd Level
 #endif
@@ -199,15 +209,20 @@ static uchar  net_service_cnt; // Additional Timer, counts up. twice /sec.
 **********************************************************************************/
 
 // RX-Buffer (1)
-// TCP data and UDP data of the CS8900 driver are copied into rcv_buf_mem. With ETH_ZERO_COPY rcv_buf points
-// to the UDP data in the RX frame buffer (valid until the next poll_net()).
+// TCP data and non-zero-copy UDP data use this buffer. OC UDP receive points into the RX DMA frame.
+#if NET_ENABLE_TCP || !defined(ETH_ZERO_COPY)
 static char rcv_buf_mem[MAX_RX]  __attribute__ ((aligned (2)));   // Buffer for receiving data (Mainly HTTP-Header...)
 char* rcv_buf = rcv_buf_mem;
+#else
+char* rcv_buf;
+#endif
 uint16_t  rcv_len,rcv_ofs;    // Size of received data (int)
 
 // TX-Buffers (x)
+#if NET_ENABLE_TCP
 static TX_BUFFER tx_buffers[TX_BUFFERS];
 static char tx_bufleft=TX_BUFFERS; // Counts left buffers
+#endif
 
 
 
@@ -293,6 +308,7 @@ uchar show_frame(uint16_t no){
 * Find a free buffer, if one found, allocate it and return startadress,
 * return 0 if none available!
 **********************************************************************************/
+#if NET_ENABLE_TCP
 TX_BUFFER * allocate_tx_buf(void){
     TX_BUFFER *pbuf=&tx_buffers[0];
 
@@ -342,6 +358,7 @@ static void free_match_socket(UC_SOCKET* p_match_socket){
         free_tx_buf(p_match_socket->p_outbuf3);
     }
 }
+#endif
 
 
 #if defined(USE_TCP_CLIENT) || defined(USE_UDP_CLIENT)
@@ -660,6 +677,7 @@ bool udp_tx_flush(void){
 }
 #endif
 
+#if NET_ENABLE_TCP
 /**********************************************************************************
 * void send_TCP();
 *
@@ -1165,6 +1183,36 @@ uint16_t process_TCP(uint16_t dlen){
      return EVENT_TCP_DENIED;
 
 }
+#else
+uint16_t periodical_socket(UC_SOCKET* const p_match_socket)
+{
+#if defined(USE_UDP_CLIENT)
+    if (p_match_socket->socket_type == SOCKET_UDP) {
+        uchar timer = p_match_socket->timer - 1u;
+        if (timer) {
+            p_match_socket->timer = timer;
+            return 0u;
+        }
+        p_match_socket->timer = BASIC_RETRY_TIMER;
+        timer = p_match_socket->retry_cnt + 1u;
+        if (timer == MAX_RETRIES) {
+            p_match_socket->state = 0u;
+            return EVENT_SOCKET_TIMEOUT;
+        }
+        p_match_socket->retry_cnt = timer;
+        if (p_match_socket->state == ARPSENT) {
+            send_request_ARP(p_match_socket->sremote_ip);
+            return EVENT_UDP_ARPRETRANS;
+        }
+        p_match_socket->retry_cnt = 0u;
+        p_match_socket->timer = UDP_IDLE_RETRIES;
+        return 0u;
+    }
+#endif
+    p_match_socket->state = 0u;
+    return EVENT_SOCKET_TIMEOUT;
+}
+#endif
 
 
 
@@ -1214,8 +1262,10 @@ uint16_t __attribute__((optimize("-O3"))) process_IP(void){
     NET_DEBUG("pcol %x>",pcol);
     if(pcol==1u){
         return process_ICMP(dlen);
+ #if NET_ENABLE_TCP
     }else if(pcol==6u){ // TCP
         return process_TCP(dlen);
+ #endif
 #ifdef USE_UDP
     }else if(pcol==17u){ // UDP
         return process_UDP(dlen);
@@ -1271,6 +1321,7 @@ uint16_t send_socket_udp_inplace(uchar sock, uchar * const pdata, uint16_t datal
 }
 #endif
 
+#if NET_ENABLE_TCP
 /**********************************************************************************
 * uint16_t send_socket_tcp(uchar sock, unsigned char * pdata, uint16_t datalen)
 *
@@ -1403,7 +1454,7 @@ uint16_t close_socket_tcp(uchar sock){
 
 }
 
-#ifdef USE_TCP_CLIENT
+#if defined(USE_TCP_CLIENT)
 /**********************************************************************************
 * uint16_t open_socket_tcp(sock,ipl,port);
 *
@@ -1429,6 +1480,7 @@ uint16_t open_socket_tcp(uchar sock,unsigned long remote_ipl,unsigned int remote
     }
     return GENERAL_ERROR;
 }
+#endif
 #endif
 
 #ifdef USE_UDP_CLIENT

@@ -36,9 +36,10 @@ DESCRIPTION :  DHCP protocol messaging flow
 #endif
 
 // Create Discover DHCP packet and broadcast it.
-static inline void send_DHCP_DISCOVER(uchar sock,uchar *pBfr)
+static inline void send_DHCP_DISCOVER(uchar sock)
 {
 
+    uchar* const pBfr = udp_tx_buf();
     RIP_MSG * MSG=(RIP_MSG *)pBfr;
     // Generate DISCOVER DHCP PACKET
     // setting values as DHCP Protocol
@@ -86,8 +87,9 @@ static inline void send_DHCP_DISCOVER(uchar sock,uchar *pBfr)
     }
 }
 
-static inline void send_DHCP_REQUEST(uchar sock,uchar *pBfr)
+static inline void send_DHCP_REQUEST(uchar sock)
 {
+    uchar* const pBfr = udp_tx_buf();
     RIP_MSG * MSG = (RIP_MSG *)pBfr;
 
     MSG->op = DHCP_BOOTREQUEST;
@@ -323,7 +325,6 @@ char DHCP_SetIP()
 {
     UCHAR RetryCnt;
     UCHAR type;      		// DHCP message type
-    TX_BUFFER *pbuf;
 
     type = 0;
     RetryCnt = 0;
@@ -335,15 +336,9 @@ char DHCP_SetIP()
         ETH_ERROR("DHCP: cannot open UDP socket (error 0x%04X)\r\n", socket_error);
         return 0;
     }
-    pbuf=allocate_tx_buf();
-    if (pbuf == NULL) {
-        DefaultNetConfig();
-        close_socket_udp(UDP_SOCK);
-        return 0;
-    }
     while(1)
     {
-        send_DHCP_DISCOVER(UDP_SOCK,(uchar*)pbuf->buffer);
+        send_DHCP_DISCOVER(UDP_SOCK);
         // Check continuously if OFFER msg arrived from the DHCP server
         type = dhcp_wait(DHCP_OFFER);
         if (type == DHCP_OFFER) {
@@ -351,7 +346,6 @@ char DHCP_SetIP()
             break;
         } else if (++RetryCnt >= DHCP_RETRIES) {
             puts("No DHCP server, using default IP");
-            free_tx_buf(pbuf);
             close_socket_udp(UDP_SOCK);
             DefaultNetConfig();
             return 0;
@@ -364,7 +358,7 @@ char DHCP_SetIP()
     // After receiving OFFER message, send REQUEST message
     while(1)
     {
-        send_DHCP_REQUEST(UDP_SOCK,(uchar*)pbuf->buffer);
+        send_DHCP_REQUEST(UDP_SOCK);
         puts("Send DHCP REQUEST OK");
         // Check continuously if ACK message arrived from the DHCP server
         type = dhcp_wait(DHCP_ACK);
@@ -379,7 +373,6 @@ char DHCP_SetIP()
         }
     }
 
-    free_tx_buf(pbuf);
     close_socket_udp(UDP_SOCK);
     // Setup packet information from the server
 

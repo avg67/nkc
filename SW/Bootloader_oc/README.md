@@ -51,6 +51,8 @@ SysGCC in `C:/SysGCC/m68k-elf` with the NKC delta installed. Build from the MSYS
     export PATH="$GCCDIR/bin:/usr/bin:/bin"
     make
     make clean all ETH_DRV=cs8900       # build for the CS8900 card
+    make ETH_DRV=oc ETH_LOG_LEVEL=0 ETH_LOG_FILE=0 # OC Ethernet MAC without optional logging
+    make ETH_DRV=oc NET_ENABLE_TCP=0    # UDP/DHCP/TFTP only; TCP and its stack buffers omitted
 
 For a different SysGCC installation, set `GCCDIR` to its MSYS path, for example
 `/d/SysGCC/m68k-elf`.
@@ -67,11 +69,19 @@ Windows `.exe`; for this project it is `_out/tftp.68k`, loaded at address `0x400
 
 A change of the options below automatically rebuilds all objects (`obj/build.cfg`), no `make clean` needed.
 
+With `NET_ENABLE_TCP=0`, incoming TCP packets are not processed and the TCP socket API is unavailable.
+The TCP receive buffer and retransmission TX-buffer pool are omitted; DHCP builds its request packets
+in the UDP TX buffer instead. With the default OC zero-copy driver, the separate UDP receive buffer is
+also omitted because received UDP data is read directly from the MAC RX frame buffer. The CS8900
+driver still needs a separate UDP receive buffer. Set `NET_ENABLE_TCP=1` (the default) for builds
+that use TCP; switching this option automatically rebuilds the objects.
+
 ## Options
 
 | Option | Default | Meaning |
 |---|---|---|
 | `ETH_DRV=oc\|cs8900` | `oc` | Ethernet driver: OpenCores ethmac (Tang Nano SoC) or CS8900 card |
+| `NET_ENABLE_TCP=0\|1` | `1` | 0 = compile out TCP processing and TCP-only stack storage; use for UDP-only applications such as this TFTP loader |
 | `ETH_LOG_LEVEL=0..3` | `1` | 0 = optional logging off (errors still print to the console), 1 = init, errors, statistics, TFTP events, 2 = + every frame (RX/TX, ARP, UDP), 3 = + hex dump of the first 64 bytes of each frame |
 | `ETH_LOG_FILE=0\|1` | `0` | 1 = log into `0:ETHLOG.TXT` (RAM disk) from the start |
 | `ETH_LOG_CONSOLE=0\|1` | `1` | 0 = optional log only into the file (if one is open); errors still print to the console |
@@ -91,6 +101,8 @@ Examples:
     make ETH_DRV=cs8900                        # old Ethernet card
 
 ## OpenCores MAC address map (Tang Nano SoC)
+
+OpenCores reference: [Ethernet MAC specification (PDF)](https://github.com/xfguo/ethmac/blob/c5d009d4ea21ac10f8bb6ab3236eefeef96c27f8/doc/eth_speci.pdf).
 
 The CPU-visible MAC base is **`0xFFFFC000`** (`OC_ETH_BASE` in `sys/oc_ethmac.h`), chosen for
 68000 absolute-short addressing: the 16-bit address `0xC000` sign-extends to `0xFFFFC000`.
@@ -117,14 +129,17 @@ The Gowin top-level decodes the low 24 address bits (`eab[23:12] = 0xFFC`), so t
 Buffer descriptors occupy `0xFFFFC400..0xFFFFC7FF`: 128 entries, 8 bytes each
 (`OC_ETH_BD_BASE + 8 * index`). Each has a 16-bit length, 16-bit status, and 32-bit buffer
 pointer. The current driver configures one TX descriptor (`BD0`) and four RX descriptors
-(`BD1..BD4` by default). Descriptor status/ownership is polled; the MAC interrupt is not
-connected to the CPU.
+(`BD1..BD4` by default). The RTL connects the MAC interrupt to the CPU and the hardware is
+prepared for interrupt-driven operation. In `nkc_gowin_top_tg68_40MHz_cache_MUX.vhd`, the MAC
+interrupt drives `IPLn` to level 6; the 68000 uses autovector 30 (decimal, vector number `0x1E`,
+vector-table entry at address `0x78`). The current driver does not use that path: it masks MAC
+interrupts (`INT_MASK = 0`) and polls descriptor status and `INT_SOURCE` from `poll_net()` /
+`eth_rx_poll()` and `eth_tx_wait()`.
 
 With the current RTL (`use_eth_dma_c = true` in `gdp_global-p.vhd`), descriptor buffer pointers
-are CPU RAM addresses and the MAC DMA reaches SDRAM through the GDP VRAM DMA port. The old
-CPU-mapped Ethernet BRAM window at `0x00200000` is only selected when DMA is disabled; it is not
-the packet-buffer address in this build. The driver keeps its static RX/TX buffers in `oc_eth_mem`
-and writes their range to the cache non-cacheable area registers before enabling the MAC.
+are CPU RAM addresses and the MAC DMA reaches SDRAM through the GDP VRAM DMA port. The driver
+keeps its static RX/TX buffers in `oc_eth_mem` and writes their range to the cache non-cacheable
+area registers before enabling the MAC.
 
 The non-cacheable area registers are separate SoC registers, not MAC registers:
 
@@ -196,4 +211,5 @@ Prefixes: `ETH:` driver (init, PHY, frames, errors), `NET:` stack (ARP, ping, UD
   makes sense with a half duplex partner. The 8051 firmware used MODER `$A043` (half) without configuring the PHY.
 - Ping answers are limited to 32 bytes payload (header buffer of the stack).
 - TFTP server mode: request and transfer use port 69 (behaviour of the original).
-- The TCP part of the stack is not used by the TFTP loader and not tested.
+- The TCP part of the stack is not used by the TFTP loader and not tested. It can be omitted with
+  `NET_ENABLE_TCP=0`; TCP remains enabled by default for other applications.
