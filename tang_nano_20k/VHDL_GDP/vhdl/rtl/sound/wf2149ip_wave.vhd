@@ -497,16 +497,62 @@ begin
     --                                 ---
     --  WF.
     
-    process(SYS_CLK)
-      variable sum_v : unsigned(9 downto 0);
-    begin
-      if rising_edge(SYS_CLK) then
-        sum_v := resize(unsigned(VOLUME_A),10) + unsigned(VOLUME_B) + unsigned(VOLUME_C);
-        sum_v := sum_v + shift_right(sum_v,2);
-        SUM_VOL <= std_ulogic_vector(sum_v(9 downto 2));
-        SND_OUT <= std_ulogic_vector(sum_v);
+--    process(SYS_CLK)
+--      variable sum_v : unsigned(9 downto 0);
+--    begin
+--      if rising_edge(SYS_CLK) then
+--        sum_v := resize(unsigned(VOLUME_A),10) + unsigned(VOLUME_B) + unsigned(VOLUME_C);
+--        sum_v := sum_v + shift_right(sum_v,2);
+--        SUM_VOL <= std_ulogic_vector(sum_v(9 downto 2));
+--        SND_OUT <= std_ulogic_vector(sum_v);
+--      end if;
+--    end process;
+  process(SYS_CLK)
+    variable tmp_a, tmp_b, tmp_c : integer;                -- -128..127
+    variable tmp_sum             : integer;                -- -384..381
+    variable tmp_s               : signed(15 downto 0);    -- extended signed for shift/add
+    variable scaled_s            : signed(15 downto 0);
+    variable tmp_out             : integer;                -- 0..1023
+    variable result              : std_logic_vector(9 downto 0);
+  begin
+    if rising_edge(SYS_CLK) then
+      -- convert from unsigned(0..255) to centered integer (-128..127)
+      tmp_a := to_integer(unsigned(VOLUME_A)) - 128;
+      tmp_b := to_integer(unsigned(VOLUME_B)) - 128;
+      tmp_c := to_integer(unsigned(VOLUME_C)) - 128;
+
+      -- sum in centered domain
+      tmp_sum := tmp_a + tmp_b + tmp_c; -- range -384 .. 381
+
+      -- move sum into a signed vector wide enough for shift/add chain
+      tmp_s := to_signed(tmp_sum, tmp_s'length);
+
+      -- approximate multiply by 4/3 using shifts and adds:
+      -- (sum * 341) >> 8  with 341 = 256+64+16+4+1
+      -- equivalent to: sum + (sum >> 2) + (sum >> 4) + (sum >> 6) + (sum >> 8)
+      -- use arithmetic right shifts (shift_right on signed preserves sign)
+      scaled_s := tmp_s
+                  + shift_right(tmp_s, 2)
+                  + shift_right(tmp_s, 4)
+                  + shift_right(tmp_s, 6)
+                  + shift_right(tmp_s, 8);
+
+      -- map centered scaled value to unsigned 10-bit domain (center = 512)
+      tmp_out := to_integer(scaled_s) + 512;
+
+      -- clamp to 10-bit unsigned range
+      if tmp_out < 0 then
+        tmp_out := 0;
+      elsif tmp_out > 1023 then
+        tmp_out := 1023;
       end if;
-    end process;
+
+      result := std_logic_vector(to_unsigned(tmp_out, 10));
+      SND_OUT <= std_ulogic_vector(result);
+      SUM_VOL <= std_ulogic_vector(result(9 downto 2));
+    end if;
+  end process;
+    
     
     dac_inst : dac
       generic map(

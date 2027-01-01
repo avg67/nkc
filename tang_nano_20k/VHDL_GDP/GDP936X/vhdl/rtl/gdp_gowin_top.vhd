@@ -21,7 +21,7 @@ use work.gdp_global.all;
 
 entity gdp_gowin_top is
   generic(sim_g      : boolean := false;
-          is_pcb     : boolean := true); -- set to true for "official" PCB, false for prototype
+          is_pcb     : boolean := false); -- set to true for "official" PCB, false for prototype
   port(reset_i       : in  std_ulogic:='0';
        reset_n_i     : in  std_ulogic;
        refclk_i      : in  std_ulogic;
@@ -227,6 +227,7 @@ architecture rtl of gdp_gowin_top is
   signal audio1            : std_logic_vector(15 downto 0);
   signal ym_audio_out_l_signed : signed(9 downto 0);
   signal ym_audio_out_r_signed : signed(9 downto 0);
+  signal audio_mix_l,audio_mix_r : signed(14 downto 0);
 begin
   logic_1     <= '1';
   logic_0_vec <= (others =>'0');
@@ -291,8 +292,10 @@ begin
    --audio1 <= std_logic_vector(SND_s) & "000000";
    ym_audio_out_l_signed <= signed(unsigned(SND_s) - Sound_offset_c);
    ym_audio_out_r_signed <= signed(unsigned(SND_s) - Sound_offset_c);
-   audio0 <= std_logic_vector(resize(ym_audio_out_l_signed,audio0'length));
-   audio1 <= std_logic_vector(resize(ym_audio_out_r_signed,audio1'length));
+   audio_mix_l <= ym_audio_out_l_signed(9) & ym_audio_out_l_signed & ym_audio_out_l_signed(9 downto 6);
+   audio_mix_r <= ym_audio_out_r_signed(9) & ym_audio_out_r_signed & ym_audio_out_r_signed(9 downto 6);
+   audio0 <= std_logic_vector(resize(audio_mix_l,audio0'length));
+   audio1 <= std_logic_vector(resize(audio_mix_r,audio1'length));
 
   
 --  GDP_EN_SYNC : entity work.InputSync
@@ -624,7 +627,6 @@ begin
       port  map(
         clk_i   => pixel_clk,
         res_n_i => reset_n,
-        --dac_i   => std_ulogic_vector(ym_audio_out_l_signed(ym_audio_out_l_signed'high downto ym_audio_out_l_signed'high-7)),
         dac_i   => SND_s(SND_s'high downto SND_s'high-7),
         dac_o   => PWM_OUT_s
       );    

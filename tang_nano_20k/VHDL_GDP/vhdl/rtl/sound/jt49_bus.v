@@ -102,7 +102,7 @@ jt49 #(.COMP(COMP)) u_jt49( // note that input ports are not multiplexed
     .IOB_oe (  IOB_oe    )
 );
 
-wire [9:0] ym_audio_out_l_signed = sound - 10'h200;
-wire [14:0] audio_mix_l = { ym_audio_out_l_signed[9], ym_audio_out_l_signed, ym_audio_out_l_signed[9:6]};
+//wire [9:0] ym_audio_out_l_signed = sound - 10'h200;
+//wire [14:0] audio_mix_l = { ym_audio_out_l_signed[9], ym_audio_out_l_signed, ym_audio_out_l_signed[9:6]};
 
 endmodule // jt49_bus
