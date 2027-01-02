@@ -183,9 +183,14 @@ static inline void __attribute__((optimize("-O3"))) tftp_data_inplace (unsigned 
     tftp_send_udp_inplace((uchar *)msg, TFTP_HDR_SIZE+len);
 }
 
-bool __attribute__((optimize("-O3"))) tftp_recv_int(const unsigned long remote_ip, const uint16_t remote_port, const uint16_t local_port, const char* const p_file_name, const bool server, const bool dry_run, const bool use_rtc_timing)
+bool __attribute__((optimize("-O3"))) tftp_recv_int(const unsigned long remote_ip, const uint16_t remote_port, const uint16_t local_port, const char* const p_file_name, const bool server, const bool dry_run, const bool use_rtc_timing, const uchar *const remote_mac)
 {
     unsigned short block = 0u;
+
+    if (server && remote_mac == NULL) {
+        ETH_ERROR("TFTP: server transfer has no peer MAC address\r\n");
+        return false;
+    }
 
     if (dry_run) {
         iprintf(" with a dry-run!");
@@ -258,6 +263,10 @@ bool __attribute__((optimize("-O3"))) tftp_recv_int(const unsigned long remote_i
             jd_close(&myfcb);
         }
         return 0u;
+    }
+    if (server) {
+        memcpy(uc_socket[UDP_SOCK].sremote_mac, remote_mac,
+               sizeof(uc_socket[UDP_SOCK].sremote_mac));
     }
     if (!server) {
         uc_socket[UDP_SOCK].udp_remote_port_mode = UDP_REMOTE_PORT_FIRST;
@@ -461,10 +470,15 @@ bool __attribute__((optimize("-O3"))) tftp_recv_int(const unsigned long remote_i
     return !error;
 }
 
-bool __attribute__((optimize("-O3"))) tftp_transm_int(const unsigned long remote_ip, const uint16_t remote_port, const uint16_t local_port, const char* const p_file_name, const bool server, const bool use_rtc_timing)
+bool __attribute__((optimize("-O3"))) tftp_transm_int(const unsigned long remote_ip, const uint16_t remote_port, const uint16_t local_port, const char* const p_file_name, const bool server, const bool use_rtc_timing, const uchar *const remote_mac)
 {
     unsigned short block = 0u;
     bool error = false;
+
+    if (server && remote_mac == NULL) {
+        ETH_ERROR("TFTP: server transfer has no peer MAC address\r\n");
+        return false;
+    }
     bool done = false;
 
     const bool fnvalid = fn_valid(p_file_name);
@@ -505,6 +519,10 @@ bool __attribute__((optimize("-O3"))) tftp_transm_int(const unsigned long remote
             fcb_closed = true;
         }
         return false;
+    }
+    if (server) {
+        memcpy(uc_socket[UDP_SOCK].sremote_mac, remote_mac,
+               sizeof(uc_socket[UDP_SOCK].sremote_mac));
     }
     if (!server) {
         uc_socket[UDP_SOCK].udp_remote_port_mode = UDP_REMOTE_PORT_FIRST;
@@ -704,12 +722,17 @@ bool TftpServer(const bool dry_run, const bool use_rtc_timing)
         //bool data_ready = false;
         uint32_t remote_ip=0;
         uint16_t remote_port=0;
+        uchar remote_mac[sizeof(uc_socket[UDP_SERVER_SOCK].sremote_mac)];
         do {
             res=poll_net();
             if((res&0xff00)==EVENT_UDP_DATARECEIVED) {
                 const uchar sock = res & 0xffu;
+                if (sock != UDP_SERVER_SOCK) {
+                    continue;
+                }
                 remote_port = uc_socket[sock].sremote_port;
                 remote_ip   = uc_socket[sock].sremote_ip;
+                memcpy(remote_mac, uc_socket[sock].sremote_mac, sizeof(remote_mac));
                 //iprintf("Event: 0x%04X socket:%u 0x%08X Port:%u\n",res,sock,uc_socket[sock].sremote_ip,uc_socket[sock].sremote_port);
                 //data_ready=true;
                 break;
@@ -731,7 +754,7 @@ bool TftpServer(const bool dry_run, const bool use_rtc_timing)
                     //success = tftp_server_rrq(filename, remote_ip, remote_port);
                     if (check_wr_rd_command(msg->th_u.tu_stuff, filename, sizeof(filename))) {
                         iprintf("Transmit '%s'",filename);
-                        success = tftp_transm_int(remote_ip, remote_port, TFTP_CLIENT_PORT, filename, true, use_rtc_timing);
+                        success = tftp_transm_int(remote_ip, remote_port, TFTP_CLIENT_PORT, filename, true, use_rtc_timing, remote_mac);
                     }else{
                         success=false;
                     }
@@ -741,7 +764,7 @@ bool TftpServer(const bool dry_run, const bool use_rtc_timing)
                     //success = tftp_server_wrq(filename, remote_ip, remote_port, dry_run);
                     if (check_wr_rd_command(msg->th_u.tu_stuff, filename, sizeof(filename))) {
                         iprintf("Receive '%s'",filename);
-                        success = tftp_recv_int(remote_ip, remote_port, TFTP_CLIENT_PORT, filename, true, dry_run, use_rtc_timing);
+                        success = tftp_recv_int(remote_ip, remote_port, TFTP_CLIENT_PORT, filename, true, dry_run, use_rtc_timing, remote_mac);
                     }
                     break;
                 default:

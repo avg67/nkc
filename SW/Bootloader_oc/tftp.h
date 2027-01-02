@@ -31,8 +31,8 @@ typedef struct tftphdr {
 /*@}*/
 
 //bool TftpRecv(const unsigned long server_ip, const char* const p_file_name, const bool dry_run);
-bool tftp_recv_int(const unsigned long remote_ip, const uint16_t remote_port, const uint16_t local_port, const char* const p_file_name, const bool server, const bool dry_run, const bool use_rtc_timing);
-bool tftp_transm_int(const unsigned long remote_ip, const uint16_t remote_port, const uint16_t local_port, const char* const p_file_name, const bool server, const bool use_rtc_timing);
+bool tftp_recv_int(const unsigned long remote_ip, const uint16_t remote_port, const uint16_t local_port, const char* const p_file_name, const bool server, const bool dry_run, const bool use_rtc_timing, const unsigned char *const remote_mac);
+bool tftp_transm_int(const unsigned long remote_ip, const uint16_t remote_port, const uint16_t local_port, const char* const p_file_name, const bool server, const bool use_rtc_timing, const unsigned char *const remote_mac);
 //bool TftpTransmit(const unsigned long server_ip, const char* const p_file_name);
 bool TftpServer(const bool dry_run, const bool use_rtc_timing);
 #endif

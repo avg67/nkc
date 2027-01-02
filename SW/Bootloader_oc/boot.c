@@ -178,11 +178,11 @@ int main(int argc, char **argp, char **envp)
         success = TftpServer(dry_run, use_rtc_timing);
     }else if (p_tx_file_name!=NULL) {
         iprintf("TFTP1 %s from %u.%u.%u.%u", p_tx_file_name,server_ip.bytes[0],server_ip.bytes[1],server_ip.bytes[2],server_ip.bytes[3] );
-        success = tftp_transm_int(server_ip.ipl,TFTP_CLIENT_PORT, TFTP_SERVER_PORT, p_tx_file_name, false, use_rtc_timing);
+        success = tftp_transm_int(server_ip.ipl,TFTP_CLIENT_PORT, TFTP_SERVER_PORT, p_tx_file_name, false, use_rtc_timing, NULL);
     }else if (p_rx_file_name!=NULL) {
         iprintf("TFTP1 %s to %u.%u.%u.%u", p_rx_file_name,server_ip.bytes[0],server_ip.bytes[1],server_ip.bytes[2],server_ip.bytes[3] );
         //success = TftpRecv(server_ip.ipl, p_rx_file_name, dry_run);
-        success = tftp_recv_int(server_ip.ipl, TFTP_CLIENT_PORT, TFTP_SERVER_PORT, p_rx_file_name, false, dry_run, use_rtc_timing);
+        success = tftp_recv_int(server_ip.ipl, TFTP_CLIENT_PORT, TFTP_SERVER_PORT, p_rx_file_name, false, dry_run, use_rtc_timing, NULL);
     }
     if (success) {
         iprintf("\nTFTP done\r\n");
